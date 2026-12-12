@@ -1,0 +1,51 @@
+<section class="about">
+  <header class="about-header">
+    <span class="eyebrow">{{ i18n.t().aboutEyebrow }}</span>
+    @if (displayName()) {
+      <h1 data-testid="about-name">{{ displayName() }}</h1>
+      <p class="role muted">{{ role() }}</p>
+    } @else {
+      <h1>{{ role() }}</h1>
+    }
+  </header>
+
+  <section class="card bio-card">
+    <p>{{ bio() }}</p>
+  </section>
+
+  <section class="links-section">
+    <h2>{{ i18n.t().aboutLinksHeading }}</h2>
+
+    @if (hasSocialLinks()) {
+      <div class="social-links">
+        @if (linkedinUrl(); as linkedin) {
+          <a
+            class="social-link card"
+            [href]="linkedin"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="link-linkedin"
+          >
+            <span>LinkedIn</span>
+            <span class="arrow">↗</span>
+          </a>
+        }
+
+        @if (githubUrl(); as github) {
+          <a
+            class="social-link card"
+            [href]="github"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="link-github"
+          >
+            <span>GitHub</span>
+            <span class="arrow">↗</span>
+          </a>
+        }
+      </div>
+    } @else {
+      <p class="muted" data-testid="no-links">{{ i18n.t().aboutNoLinks }}</p>
+    }
+  </section>
+</section>

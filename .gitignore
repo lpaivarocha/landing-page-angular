@@ -1,0 +1,20 @@
+# AI SDLC Kit local works (non-versioned)
+.ai-works/
+
+# Environment & local private config (NEVER commit personal data)
+.env
+.env.*
+!.env.example
+public/config.json
+
+# Node & Angular
+node_modules/
+dist/
+.angular/
+coverage/
+
+# OS & IDEs
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

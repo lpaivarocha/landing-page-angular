@@ -1,0 +1,111 @@
+import { SupportedLocale } from '../models/locale.model';
+
+export interface UiTranslations {
+  navAriaLabel: string;
+  navPosts: string;
+  navAbout: string;
+  languageLabel: string;
+  postsEyebrow: string;
+  postsHeading: string;
+  postsSubtitle: string;
+  postsEmptyTitle: string;
+  postsEmptyDescription: string;
+  postsReadMore: string;
+  postBackToList: string;
+  postNotFoundTitle: string;
+  postNotFoundDescription: string;
+  postFallbackNotice: string;
+  aboutEyebrow: string;
+  aboutHeading: string;
+  aboutDefaultBio: string;
+  aboutLinksHeading: string;
+  aboutNoLinks: string;
+  notFoundTitle: string;
+  notFoundDescription: string;
+  notFoundBackHome: string;
+  footerTagline: string;
+}
+
+export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
+  'fr-CA': {
+    navAriaLabel: 'Navigation principale',
+    navPosts: 'Articles',
+    navAbout: 'À propos',
+    languageLabel: 'Langue',
+    postsEyebrow: 'Journal de développement IA',
+    postsHeading: 'Notes et découvertes',
+    postsSubtitle:
+      'Expérimentations pratiques, architecture et flux de travail en développement logiciel assisté par l’IA.',
+    postsEmptyTitle: 'Aucun article publié pour le moment',
+    postsEmptyDescription: 'De nouvelles notes sur le développement avec l’IA arrivent bientôt.',
+    postsReadMore: 'Lire l’article',
+    postBackToList: 'Retour aux articles',
+    postNotFoundTitle: 'Article introuvable',
+    postNotFoundDescription: 'Cet article n’existe pas ou a été déplacé.',
+    postFallbackNotice: 'Affiché dans la langue disponible par défaut.',
+    aboutEyebrow: 'À propos',
+    aboutHeading: 'Développeur logiciel & IA',
+    aboutDefaultBio:
+      'Développeur passionné par l’ingénierie logicielle, les systèmes fiables et les nouvelles pratiques de développement avec l’intelligence artificielle.',
+    aboutLinksHeading: 'Liens',
+    aboutNoLinks: 'Aucun lien externe configuré pour le moment.',
+    notFoundTitle: 'Page introuvable',
+    notFoundDescription: 'La page demandée n’existe pas.',
+    notFoundBackHome: 'Retour à l’accueil',
+    footerTagline: 'Construit avec Angular · Minimal Dark',
+  },
+  'pt-BR': {
+    navAriaLabel: 'Navegação principal',
+    navPosts: 'Posts',
+    navAbout: 'Sobre mim',
+    languageLabel: 'Idioma',
+    postsEyebrow: 'Diário de desenvolvimento com IA',
+    postsHeading: 'Notas e descobertas',
+    postsSubtitle:
+      'Experimentos práticos, arquitetura e fluxos de trabalho em desenvolvimento de software assistido por IA.',
+    postsEmptyTitle: 'Nenhum post publicado ainda',
+    postsEmptyDescription: 'Novas notas sobre desenvolvimento com IA serão publicadas em breve.',
+    postsReadMore: 'Ler post',
+    postBackToList: 'Voltar para posts',
+    postNotFoundTitle: 'Post não encontrado',
+    postNotFoundDescription: 'Este post não existe ou foi removido.',
+    postFallbackNotice: 'Exibido no idioma padrão disponível.',
+    aboutEyebrow: 'Sobre mim',
+    aboutHeading: 'Desenvolvedor de Software & IA',
+    aboutDefaultBio:
+      'Desenvolvedor focado em engenharia de software, sistemas confiáveis e descobertas práticas no desenvolvimento assistido por inteligência artificial.',
+    aboutLinksHeading: 'Links',
+    aboutNoLinks: 'Nenhum link externo configurado no momento.',
+    notFoundTitle: 'Página não encontrada',
+    notFoundDescription: 'A página solicitada não existe.',
+    notFoundBackHome: 'Voltar para o início',
+    footerTagline: 'Construído com Angular · Minimal Dark',
+  },
+  en: {
+    navAriaLabel: 'Main navigation',
+    navPosts: 'Posts',
+    navAbout: 'About',
+    languageLabel: 'Language',
+    postsEyebrow: 'AI Development Log',
+    postsHeading: 'Notes & Discoveries',
+    postsSubtitle:
+      'Practical experiments, software architecture, and workflows in AI-assisted software engineering.',
+    postsEmptyTitle: 'No posts published yet',
+    postsEmptyDescription: 'New notes on AI-assisted development will be published soon.',
+    postsReadMore: 'Read post',
+    postBackToList: 'Back to posts',
+    postNotFoundTitle: 'Post not found',
+    postNotFoundDescription: 'This post does not exist or may have been moved.',
+    postFallbackNotice: 'Displayed in the default available language.',
+    aboutEyebrow: 'About',
+    aboutHeading: 'Software & AI Developer',
+    aboutDefaultBio:
+      'Software developer focused on clean engineering, reliable systems, and practical discoveries in AI-assisted development.',
+    aboutLinksHeading: 'Links',
+    aboutNoLinks: 'No external links configured yet.',
+    notFoundTitle: 'Page not found',
+    notFoundDescription: 'The requested page does not exist.',
+    notFoundBackHome: 'Back to home',
+    footerTagline: 'Built with Angular · Minimal Dark',
+  },
+};

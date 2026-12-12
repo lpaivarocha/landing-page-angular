@@ -1,0 +1,67 @@
+[
+  {
+    "slug": "spec-driven-development-with-ai",
+    "publishedAt": "2026-12-12",
+    "tags": ["ai", "sdd", "workflow"],
+    "translations": {
+      "fr-CA": {
+        "title": "Développement piloté par spécifications avec l’IA",
+        "summary": "Comment structurer une spec claire, un plan technique et des tests automatisés avant de générer une seule ligne de code.",
+        "paragraphs": [
+          "Travailler avec des agents IA devient beaucoup plus prévisible lorsque l’on sépare clairement la phase de découverte (spec et plan) de la phase d’implémentation.",
+          "En définissant des critères d’acceptation vérifiables et une liste précise de fichiers cibles, on réduit les dérives de portée et on obtient des tests déterministes dès le premier cycle.",
+          "Ce journal servira à documenter mes prochaines expérimentations concrètes en ingénierie logicielle assistée par l’IA."
+        ]
+      },
+      "pt-BR": {
+        "title": "Desenvolvimento guiado por especificação com IA",
+        "summary": "Como estruturar uma spec clara, um plano técnico e testes automatizados antes de gerar a primeira linha de código.",
+        "paragraphs": [
+          "Trabalhar com agentes de IA fica muito mais previsível quando separamos claramente a fase de descoberta (spec e plano) da fase de implementação.",
+          "Ao definir critérios de aceitação testáveis e um contrato claro de arquivos-alvo, evitamos desvios de escopo e mantemos a entrega verificável desde o primeiro ciclo.",
+          "Este espaço vai reunir minhas próximas descobertas práticas em desenvolvimento de software assistido por IA."
+        ]
+      },
+      "en": {
+        "title": "Spec-Driven Development with AI Agents",
+        "summary": "How writing a clear spec, technical plan, and automated tests before coding keeps AI-assisted development predictable.",
+        "paragraphs": [
+          "Working with AI coding agents becomes far more predictable when discovery (spec and technical plan) is strictly separated from implementation.",
+          "Defining testable acceptance criteria and an explicit target file contract prevents scope drift and keeps every change verifiable from the first iteration.",
+          "This log will document my ongoing hands-on experiments in AI-assisted software engineering."
+        ]
+      }
+    }
+  },
+  {
+    "slug": "keeping-personal-data-out-of-public-repos",
+    "publishedAt": "2026-12-05",
+    "tags": ["architecture", "privacy", "vps"],
+    "translations": {
+      "fr-CA": {
+        "title": "Garder ses données personnelles hors d’un dépôt Git public",
+        "summary": "Injecter la configuration de profil au démarrage sur une VPS tout en gardant le code source ouvert et propre.",
+        "paragraphs": [
+          "Lorsqu’une page personnelle est versionnée sur un dépôt public, il est préférable d’éviter d’y inscrire directement ses liens, son courriel ou sa biographie.",
+          "Une approche simple consiste à charger un fichier config.json généré à partir de variables d’environnement sur la VPS, tout en versionnant uniquement des exemples génériques."
+        ]
+      },
+      "pt-BR": {
+        "title": "Mantendo dados pessoais fora de repositórios Git públicos",
+        "summary": "Como injetar configurações de perfil em runtime na VPS mantendo o código-fonte limpo e seguro para ser aberto.",
+        "paragraphs": [
+          "Quando uma landing page pessoal pode se tornar um repositório público, vale evitar hardcoding de links pessoais, e-mail ou bio diretamente no código.",
+          "Uma solução simples e prática é carregar um arquivo config.json gerado a partir de variáveis de ambiente na VPS, versionando apenas arquivos .example com placeholders."
+        ]
+      },
+      "en": {
+        "title": "Keeping Personal Data Out of Public Git Repositories",
+        "summary": "Injecting profile configuration at runtime on a VPS while keeping the source repository clean and open-source friendly.",
+        "paragraphs": [
+          "When a personal landing page lives in a public repository, hardcoding personal links, email addresses, or private bio details creates unnecessary exposure.",
+          "A clean pattern is loading a runtime config.json generated from environment variables on the VPS, while committing only placeholder .example templates."
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,33 @@
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" routerLink="/">{{ brandName() }}</a>
+
+    <nav class="nav" [attr.aria-label]="i18n.t().navAriaLabel">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        class="nav-link"
+      >
+        {{ i18n.t().navPosts }}
+      </a>
+      <a routerLink="/about" routerLinkActive="active" class="nav-link">
+        {{ i18n.t().navAbout }}
+      </a>
+    </nav>
+
+    <div class="locale-switcher" role="group" [attr.aria-label]="i18n.t().languageLabel">
+      @for (locale of i18n.supportedLocales; track locale) {
+        <button
+          type="button"
+          class="locale-btn"
+          [class.active]="i18n.locale() === locale"
+          [attr.aria-pressed]="i18n.locale() === locale"
+          (click)="selectLocale(locale)"
+        >
+          {{ localeLabel(locale) }}
+        </button>
+      }
+    </div>
+  </div>
+</header>

@@ -1,0 +1,37 @@
+<section class="intro">
+  <span class="eyebrow">{{ i18n.t().postsEyebrow }}</span>
+  <h1>{{ i18n.t().postsHeading }}</h1>
+  <p class="muted subtitle">{{ i18n.t().postsSubtitle }}</p>
+</section>
+
+@if (isLoaded() && posts().length === 0) {
+  <section class="empty-state" data-testid="posts-empty">
+    <h2>{{ i18n.t().postsEmptyTitle }}</h2>
+    <p class="muted">{{ i18n.t().postsEmptyDescription }}</p>
+  </section>
+} @else if (posts().length > 0) {
+  <div class="post-list">
+    @for (post of posts(); track post.slug) {
+      <article class="card post-card" data-testid="post-card">
+        <div class="post-meta">
+          <time [attr.datetime]="post.publishedAt" class="post-date">{{ post.publishedAt }}</time>
+          <div class="tags">
+            @for (tag of post.tags; track tag) {
+              <span class="tag">#{{ tag }}</span>
+            }
+          </div>
+        </div>
+
+        <h2 class="post-title">
+          <a [routerLink]="['/posts', post.slug]">{{ post.title }}</a>
+        </h2>
+
+        <p class="muted post-summary">{{ post.summary }}</p>
+
+        <a [routerLink]="['/posts', post.slug]" class="read-more">
+          {{ i18n.t().postsReadMore }} →
+        </a>
+      </article>
+    }
+  </div>
+}

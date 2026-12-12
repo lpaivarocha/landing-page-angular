@@ -1,0 +1,61 @@
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.about-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.about-header h1 {
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+}
+
+.role {
+  font-size: 1rem;
+}
+
+.bio-card p {
+  font-size: 1.02rem;
+  color: #d6dde8;
+}
+
+.links-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.links-section h2 {
+  font-size: 1.1rem;
+}
+
+.social-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.85rem;
+}
+
+.social-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text);
+  font-weight: 500;
+  padding: 1rem 1.25rem;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.social-link:hover {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+  color: var(--accent);
+  opacity: 1;
+}
+
+.arrow {
+  font-family: var(--font-mono);
+}
