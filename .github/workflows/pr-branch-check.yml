@@ -1,0 +1,30 @@
+name: Validate PR Source Branch
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - edited
+      - reopened
+      - synchronize
+
+permissions: {}
+
+jobs:
+  validate-pr-branch:
+    name: Validate PR source branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check source branch prefix
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          echo "Branch de origem: $HEAD_REF"
+          if echo "$HEAD_REF" | grep -Eq '^(feature|hotfix)/.+'; then
+            echo "OK: A branch '$HEAD_REF' segue o padrao permitido (feature/* ou hotfix/*)."
+          else
+            echo "::error::PRs para a branch 'main' devem vir exclusivamente de branches 'feature/*' ou 'hotfix/*'. Branch atual: '$HEAD_REF'"
+            exit 1
+          fi
