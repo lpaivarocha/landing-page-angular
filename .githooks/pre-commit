@@ -1,0 +1,10 @@
+#!/bin/sh
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+
+if [ "$branch" = "main" ]; then
+  echo "ERRO: Commits diretos na branch 'main' estao bloqueados."
+  echo "Crie uma branch 'feature/<nome>' ou 'hotfix/<nome>' e abra um Pull Request."
+  echo "Exemplo: git checkout -b feature/minha-alteracao"
+  exit 1
+fi
