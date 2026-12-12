@@ -1,0 +1,191 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const ROOT = resolve(import.meta.dirname, '..');
+
+function readProjectFile(relativePath) {
+  const fullPath = resolve(ROOT, relativePath);
+  assert.equal(existsSync(fullPath), true, `Expected file to exist: ${relativePath}`);
+  return readFileSync(fullPath, 'utf8');
+}
+
+function extractYamlBlock(yamlContent, headerRegex) {
+  const match = headerRegex.exec(yamlContent);
+  assert.ok(match, `Expected YAML block matching ${headerRegex}`);
+  const startIndex = match.index + match[0].length;
+  const rest = yamlContent.slice(startIndex);
+  const nextSibling = rest.search(/^\s{2}[a-z0-9_-]+:\s*$/m);
+  return nextSibling === -1 ? rest : rest.slice(0, nextSibling);
+}
+
+describe('AC-01: GitHub Actions CI & VPS Deploy workflow', () => {
+  it('defines valid indentation, triggers, concurrency, and verify -> build-and-push -> deploy jobs', () => {
+    const workflow = readProjectFile('.github/workflows/deploy.yml');
+
+    assert.equal(workflow.includes('\t'), false, 'YAML workflow must not contain tab characters');
+    assert.match(workflow, /^\s*push:\s*$/m);
+    assert.match(workflow, /^\s*pull_request:\s*$/m);
+    assert.match(workflow, /^\s*workflow_dispatch:\s*$/m);
+
+    const verifyBlock = extractYamlBlock(workflow, /^\s{2}verify:\s*$/m);
+    assert.match(verifyBlock, /npm ci/);
+    assert.match(verifyBlock, /npm test -- --watch=false/);
+    assert.match(verifyBlock, /node --test scripts\/generate-config\.spec\.mjs/);
+    assert.match(verifyBlock, /node --test scripts\/deploy-config\.spec\.mjs/);
+    assert.match(verifyBlock, /npm run build/);
+
+    const buildBlock = extractYamlBlock(workflow, /^\s{2}build-and-push:\s*$/m);
+    assert.match(buildBlock, /needs:\s*verify/);
+    assert.match(buildBlock, /github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
+    assert.match(buildBlock, /packages:\s*write/);
+    assert.match(buildBlock, /ghcr\.io/);
+
+    const deployBlock = extractYamlBlock(workflow, /^\s{2}deploy:\s*$/m);
+    assert.match(deployBlock, /needs:\s*build-and-push/);
+    assert.match(deployBlock, /github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
+    assert.match(deployBlock, /environment:\s*production/);
+    assert.match(deployBlock, /group:\s*deploy-production/);
+    assert.match(deployBlock, /cancel-in-progress:\s*false/);
+  });
+
+  it('validates secrets/formats, sanitizes CRLF, escapes .env values, and diagnoses failures', () => {
+    const workflow = readProjectFile('.github/workflows/deploy.yml');
+    const deployBlock = extractYamlBlock(workflow, /^\s{2}deploy:\s*$/m);
+
+    for (const requiredVar of ['VPS_HOST', 'VPS_USER', 'VPS_SSH_KEY', 'APP_DOMAIN']) {
+      assert.match(deployBlock, new RegExp(requiredVar), `Deploy job must reference ${requiredVar}`);
+    }
+
+    assert.match(deployBlock, /tr -d '\\r'/);
+    assert.match(deployBlock, /\[\[ ! -s "\$\{HOME\}\/\.ssh\/known_hosts" \]\]/);
+    assert.match(deployBlock, /chmod 600/);
+    assert.match(deployBlock, /trap on_exit EXIT/);
+    assert.match(deployBlock, /docker compose pull/);
+    assert.match(deployBlock, /docker compose up -d --remove-orphans/);
+    assert.match(deployBlock, /docker image prune -f/);
+    assert.match(deployBlock, /https:\/\/\$\{APP_DOMAIN\}\/config\.json/);
+  });
+});
+
+describe('AC-02: Production Docker Compose & Caddy reverse proxy stack', () => {
+  it('isolates app on internal network and exposes only ports 80 and 443 via Caddy on internal network', () => {
+    const compose = readProjectFile('deploy/docker-compose.yml');
+
+    assert.equal(compose.includes('\t'), false, 'docker-compose.yml must not contain tab characters');
+
+    const appBlock = extractYamlBlock(compose, /^\s{2}app:\s*$/m);
+    assert.match(appBlock, /image:\s*\$\{IMAGE_REF:\?/);
+    assert.match(appBlock, /env_file:\s*\n\s*-\s*\.env/);
+    assert.match(appBlock, /networks:\s*\n\s*-\s*internal/);
+    assert.doesNotMatch(appBlock, /^\s+ports:/m, 'app service must not publish host ports');
+
+    const caddyBlock = extractYamlBlock(compose, /^\s{2}caddy:\s*$/m);
+    assert.match(caddyBlock, /image:\s*caddy:2-alpine/);
+    assert.match(caddyBlock, /condition:\s*service_healthy/);
+    assert.match(caddyBlock, /"80:80"/);
+    assert.match(caddyBlock, /"443:443"/);
+    assert.match(caddyBlock, /caddy_data:\/data/);
+    assert.match(caddyBlock, /caddy_config:\/config/);
+    assert.match(caddyBlock, /networks:\s*\n\s*-\s*internal/);
+  });
+
+  it('configures parameterized HTTPS domain, www redirect, reverse proxy, and security headers in Caddyfile', () => {
+    const caddyfile = readProjectFile('deploy/Caddyfile');
+
+    assert.match(caddyfile, /www\.\{\$APP_DOMAIN\}/);
+    assert.match(caddyfile, /redir\s+https:\/\/\{\$APP_DOMAIN\}\{uri\}\s+permanent/);
+    assert.match(caddyfile, /^\{\$APP_DOMAIN\}\s*\{/m);
+    assert.match(caddyfile, /reverse_proxy\s+app:80/);
+    assert.match(caddyfile, /Strict-Transport-Security/);
+    assert.match(caddyfile, /X-Content-Type-Options\s+"nosniff"/);
+    assert.match(caddyfile, /X-Frame-Options\s+"DENY"/);
+    assert.match(caddyfile, /Referrer-Policy/);
+  });
+});
+
+describe('AC-03: Idempotent Ubuntu VPS bootstrap script', () => {
+  it('uses bash strict mode, LF line endings, validated UFW rules, strict Docker Compose check, and deploy user', () => {
+    const script = readProjectFile('deploy/vps-bootstrap.sh');
+
+    assert.equal(script.includes('\r'), false, 'deploy/vps-bootstrap.sh must use LF line endings');
+    assert.match(script, /^#!\/usr\/bin\/env bash\n/);
+    assert.match(script, /set -euo pipefail/);
+    assert.match(script, /EUID/);
+    assert.match(script, /docker-compose-plugin/);
+    assert.doesNotMatch(script, /docker-compose-plugin\s*\|\|\s*true/, 'must not silently ignore compose plugin failure');
+    assert.match(script, /docker compose version/);
+    assert.match(script, /ufw allow "\$\{SSH_PORT\}\/tcp"/);
+    assert.match(script, /ufw allow 80\/tcp/);
+    assert.match(script, /ufw allow 443\/tcp/);
+    assert.match(script, /ufw --force enable/);
+    assert.match(script, /id -u "\$\{DEPLOY_USER\}"/);
+    assert.match(script, /usermod -aG docker "\$\{DEPLOY_USER\}"/);
+    assert.match(script, /\/opt\/landing-page/);
+    assert.match(script, /authorized_keys/);
+
+    // Safety: SSH_PORT validation and SSH UFW rule must precede ufw enable
+    const sshRuleIndex = script.indexOf('ufw allow "${SSH_PORT}/tcp"');
+    const ufwEnableIndex = script.indexOf('ufw --force enable');
+    assert.ok(sshRuleIndex > -1 && ufwEnableIndex > sshRuleIndex, 'SSH UFW rule must precede ufw enable');
+  });
+});
+
+describe('AC-04: Privacy & placeholder hygiene across deploy files and docs', () => {
+  const filesToCheck = [
+    '.github/workflows/deploy.yml',
+    'deploy/docker-compose.yml',
+    'deploy/Caddyfile',
+    'deploy/.env.example',
+    'deploy/vps-bootstrap.sh',
+    'docs/deploy-vps.md',
+    'docs/adr/0003-vps-deploy-with-ghcr-and-caddy.md',
+    'docs/project/codebase-map.md',
+  ];
+
+  it('provides complete placeholder variables in deploy/.env.example', () => {
+    const envExample = readProjectFile('deploy/.env.example');
+
+    const expectedKeys = [
+      'IMAGE_REF=',
+      'APP_DOMAIN=example.com',
+      'APP_DISPLAY_NAME=',
+      'APP_ROLE_FR_CA=',
+      'APP_ROLE_PT_BR=',
+      'APP_ROLE_EN=',
+      'APP_BIO_FR_CA=',
+      'APP_BIO_PT_BR=',
+      'APP_BIO_EN=',
+      'APP_LINKEDIN_URL=',
+      'APP_GITHUB_URL=',
+    ];
+
+    for (const key of expectedKeys) {
+      assert.equal(envExample.includes(key), true, `deploy/.env.example must include ${key}`);
+    }
+  });
+
+  it('contains no private keys, emails, non-example public IPv4 addresses, or personal domain strings', () => {
+    const ipv4Regex = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+    const allowedIps = new Set(['127.0.0.1', '0.0.0.0']);
+
+    for (const relativePath of filesToCheck) {
+      const content = readProjectFile(relativePath);
+
+      assert.doesNotMatch(content, /BEGIN [A-Z ]*PRIVATE KEY/, `${relativePath} must not contain private keys`);
+      assert.doesNotMatch(content, /\b[A-Z0-9._%+-]+@(?!example\.com\b)[A-Z0-9.-]+\.[A-Z]{2,}\b/i, `${relativePath} must not contain personal emails`);
+      assert.doesNotMatch(content, /\b[a-z0-9-]+-[a-z0-9-]+\.com\b/i, `${relativePath} must not hardcode personal .com domains`);
+
+      const ips = content.match(ipv4Regex) ?? [];
+      for (const ip of ips) {
+        const isRfc5737DocIp = ip.startsWith('203.0.113.') || ip.startsWith('198.51.100.') || ip.startsWith('192.0.2.');
+        assert.equal(
+          allowedIps.has(ip) || isRfc5737DocIp,
+          true,
+          `${relativePath} contains unexpected IPv4 address: ${ip}`
+        );
+      }
+    }
+  });
+});

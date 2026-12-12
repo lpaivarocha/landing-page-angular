@@ -1,0 +1,101 @@
+# Guia de Deploy em VPS Ubuntu (GitHub Actions + GHCR + Caddy)
+
+Este guia descreve o setup inicial (feito uma única vez) de uma VPS Ubuntu vazia para receber deploys automáticos via `.github/workflows/deploy.yml` com HTTPS automático (Let's Encrypt via Caddy).
+
+> **Privacidade:** Todos os exemplos abaixo usam placeholders (`example.com` e IP de documentação `203.0.113.10`). Nunca versione dados pessoais, IPs reais ou segredos neste repositório.
+
+---
+
+## 1. Configurar DNS do Domínio
+No painel do seu provedor de DNS, crie dois registros do tipo `A` apontando para o IP público da sua VPS (ex.: `203.0.113.10`):
+
+| Tipo | Host / Nome | Valor | TTL |
+| :--- | :--- | :--- | :--- |
+| `A` | `@` | `<IP_DA_VPS>` | Automático / 300s |
+| `A` | `www` | `<IP_DA_VPS>` | Automático / 300s |
+
+> Aguarde a propagação do DNS antes do primeiro deploy para que o Caddy consiga emitir o certificado TLS Let's Encrypt na primeira tentativa.
+
+---
+
+## 2. Gerar Chave SSH Dedicada ao GitHub Actions
+Na sua máquina local (sem sobrescrever sua chave pessoal), gere um par de chaves ED25519 exclusivo para o pipeline (sem passphrase):
+
+```bash
+ssh-keygen -t ed25519 -C "github-actions-deploy" -f ~/.ssh/landing_page_deploy_ed25519 -N ""
+```
+
+- **Chave pública (`~/.ssh/landing_page_deploy_ed25519.pub`):** será instalada na VPS no passo 3.
+- **Chave privada (`~/.ssh/landing_page_deploy_ed25519`):** será cadastrada no secret `VPS_SSH_KEY` no passo 4.
+
+---
+
+## 3. Rodar o Bootstrap na VPS Ubuntu Vazia (Uma Única Vez)
+Copie o script `deploy/vps-bootstrap.sh` para a VPS e execute-o com `sudo`, informando a chave pública gerada no passo 2:
+
+```bash
+scp deploy/vps-bootstrap.sh <SEU_USUARIO_VPS>@<IP_DA_VPS>:/tmp/vps-bootstrap.sh
+PUBKEY="$(cat ~/.ssh/landing_page_deploy_ed25519.pub)"
+ssh -t <SEU_USUARIO_VPS>@<IP_DA_VPS> \
+  "sudo DEPLOY_SSH_PUBKEY=\"${PUBKEY}\" bash /tmp/vps-bootstrap.sh; rm -f /tmp/vps-bootstrap.sh"
+```
+
+O que o script faz (de forma idempotente):
+1. Instala **Docker Engine** e **Docker Compose plugin**.
+2. Configura o firewall **UFW** permitindo apenas SSH (`22/tcp`), HTTP (`80/tcp`) e HTTPS (`443/tcp` e `443/udp`).
+3. Cria o usuário de menor privilégio **`deploy`** no grupo `docker` e o diretório `/opt/landing-page` (`chmod 750`).
+4. Registra a chave pública do GitHub Actions em `/home/deploy/.ssh/authorized_keys` (`chmod 600`).
+
+*(Opcional, recomendado)* Capture a assinatura SSH da VPS para fixar o `VPS_SSH_KNOWN_HOSTS`:
+
+```bash
+ssh-keyscan -p 22 -H <IP_DA_VPS>
+```
+
+---
+
+## 4. Configurar GitHub Environment `production`
+No repositório do GitHub, acesse **Settings → Environments → New environment** e crie o ambiente **`production`**.
+
+Cadastre os **Secrets** obrigatórios no ambiente `production`:
+
+| Secret | Exemplo / Descrição |
+| :--- | :--- |
+| `VPS_HOST` | `203.0.113.10` (IP ou hostname da VPS) |
+| `VPS_USER` | `deploy` |
+| `VPS_SSH_KEY` | Conteúdo completo da chave privada `~/.ssh/landing_page_deploy_ed25519` |
+| `APP_DOMAIN` | `example.com` (domínio raiz sem `https://` e sem `www.`) |
+| `APP_DISPLAY_NAME` | Nome exibido na landing page |
+| `APP_ROLE_FR_CA` | Cargo em francês canadense |
+| `APP_ROLE_PT_BR` | Cargo em português |
+| `APP_ROLE_EN` | Cargo em inglês |
+| `APP_BIO_FR_CA` | Bio em francês canadense |
+| `APP_BIO_PT_BR` | Bio em português |
+| `APP_BIO_EN` | Bio em inglês |
+| `APP_LINKEDIN_URL` | `https://www.linkedin.com/in/example` |
+| `APP_GITHUB_URL` | `https://github.com/example` |
+
+**Opcionais** (em Secrets ou Variables do ambiente `production`):
+- `VPS_PORT`: porta SSH customizada (padrão: `22`).
+- `VPS_SSH_KNOWN_HOSTS`: saída do `ssh-keyscan` para pinning estrito de host key.
+
+> Nota: qualquer chave `APP_*` ou `APP_DOMAIN` também pode ser cadastrada como **Variable** em vez de **Secret** caso prefira visualizá-la facilmente na interface do GitHub; o workflow aceita ambos (`secrets.X || vars.X`).
+
+---
+
+## 5. Executar e Validar o Deploy
+- **Automático:** faça merge de um PR na branch `main`.
+- **Manual:** vá em **Actions → CI & Deploy to VPS → Run workflow**.
+
+O workflow executará automaticamente:
+1. `verify`: testes Angular + testes de configuração + testes de contrato do deploy + build.
+2. `build-and-push`: build Docker multi-stage e push no `ghcr.io` com tags `sha-<short>` e `latest`.
+3. `deploy`: envia `docker-compose.yml`, `Caddyfile` e `.env` (`chmod 600`) para `/opt/landing-page`, sobe os containers e valida `https://<APP_DOMAIN>/config.json`.
+
+### Comandos úteis de diagnóstico na VPS
+```bash
+cd /opt/landing-page
+docker compose ps
+docker compose logs --tail=50 caddy
+docker compose logs --tail=50 app
+```
