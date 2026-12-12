@@ -1,0 +1,38 @@
+<div class="back-row">
+  <a routerLink="/" class="back-link">← {{ i18n.t().postBackToList }}</a>
+</div>
+
+@if (isLoaded() && !post()) {
+  <section class="empty-state" data-testid="post-not-found">
+    <h1>{{ i18n.t().postNotFoundTitle }}</h1>
+    <p class="muted">{{ i18n.t().postNotFoundDescription }}</p>
+    <a routerLink="/">{{ i18n.t().postBackToList }}</a>
+  </section>
+} @else if (post(); as article) {
+  <article class="article" data-testid="post-article">
+    <header class="article-header">
+      <div class="article-meta">
+        <time [attr.datetime]="article.publishedAt" class="article-date">
+          {{ article.publishedAt }}
+        </time>
+        <div class="tags">
+          @for (tag of article.tags; track tag) {
+            <span class="tag">#{{ tag }}</span>
+          }
+        </div>
+      </div>
+
+      <h1>{{ article.title }}</h1>
+
+      @if (isFallbackLocale()) {
+        <p class="fallback-notice">{{ i18n.t().postFallbackNotice }}</p>
+      }
+    </header>
+
+    <div class="article-body">
+      @for (paragraph of article.paragraphs; track $index) {
+        <p>{{ paragraph }}</p>
+      }
+    </div>
+  </article>
+}

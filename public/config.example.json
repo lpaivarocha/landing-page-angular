@@ -1,0 +1,17 @@
+{
+  "displayName": "Your Name",
+  "role": {
+    "fr-CA": "Developpeur logiciel & IA",
+    "pt-BR": "Desenvolvedor de Software & IA",
+    "en": "Software & AI Developer"
+  },
+  "bio": {
+    "fr-CA": "Courte presentation sur mon parcours et mes decouvertes en developpement avec l'IA.",
+    "pt-BR": "Breve apresentacao sobre minha trajetoria e descobertas em desenvolvimento com IA.",
+    "en": "Short introduction about my journey and discoveries in AI-assisted software development."
+  },
+  "socialLinks": {
+    "linkedin": "https://www.linkedin.com/in/your-profile",
+    "github": "https://github.com/your-username"
+  }
+}

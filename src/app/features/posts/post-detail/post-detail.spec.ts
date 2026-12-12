@@ -1,0 +1,77 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { PostDetailComponent } from './post-detail';
+import { CONTENT_PROVIDER, ContentProvider } from '../../../core/ports/content-provider.port';
+import { PostRecord } from '../../../core/models/post.model';
+
+describe('PostDetailComponent (AC-02)', () => {
+  const samplePost: PostRecord = {
+    slug: 'ai-post',
+    publishedAt: '2026-12-12',
+    tags: ['ai'],
+    translations: {
+      'fr-CA': {
+        title: 'Titre IA',
+        summary: 'Resume',
+        paragraphs: ['Premier paragraphe.', 'Deuxieme paragraphe.'],
+      },
+    },
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('renders article content when slug exists', async () => {
+    const providerMock: ContentProvider = {
+      listPosts: () => of([samplePost]),
+      getPostBySlug: (slug) => of(slug === 'ai-post' ? samplePost : null),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [PostDetailComponent],
+      providers: [
+        provideRouter([]),
+        { provide: CONTENT_PROVIDER, useValue: providerMock },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ slug: 'ai-post' })) },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(PostDetailComponent);
+    fixture.detectChanges();
+
+    const article = fixture.nativeElement.querySelector('[data-testid="post-article"]');
+    expect(article).not.toBeNull();
+    expect(article.textContent).toContain('Titre IA');
+    expect(article.textContent).toContain('Premier paragraphe.');
+  });
+
+  it('renders not found state when slug does not exist', async () => {
+    const providerMock: ContentProvider = {
+      listPosts: () => of([]),
+      getPostBySlug: () => of(null),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [PostDetailComponent],
+      providers: [
+        provideRouter([]),
+        { provide: CONTENT_PROVIDER, useValue: providerMock },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ slug: 'missing-slug' })) },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(PostDetailComponent);
+    fixture.detectChanges();
+
+    const notFound = fixture.nativeElement.querySelector('[data-testid="post-not-found"]');
+    expect(notFound).not.toBeNull();
+  });
+});
