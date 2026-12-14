@@ -5,6 +5,7 @@
 .env
 .env.*
 !.env.example
+!.env.publish.example
 public/config.json
 
 # Node & Angular
