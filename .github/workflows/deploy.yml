@@ -269,6 +269,7 @@ jobs:
             exit 1
           fi
 
+          docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
           docker image prune -f >/dev/null
           REMOTE_SCRIPT
 
@@ -277,7 +278,7 @@ jobs:
           set -euo pipefail
           https_ready=0
           for _ in $(seq 1 18); do
-            if curl -fsS --max-time 10 "https://${APP_DOMAIN}/api/health" >/dev/null; then
+            if curl -fsS --max-time 10 "https://${APP_DOMAIN}/api/health" | grep -q '"status":"ok"'; then
               https_ready=1
               break
             fi
