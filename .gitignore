@@ -12,6 +12,10 @@ node_modules/
 dist/
 .angular/
 coverage/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+api/data/
 
 # OS & IDEs
 .DS_Store

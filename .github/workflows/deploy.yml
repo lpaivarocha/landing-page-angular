@@ -30,8 +30,17 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
+      - name: Install Angular dependencies
         run: npm ci
+
+      - name: Install API dependencies
+        run: npm --prefix api ci
+
+      - name: Run API integration tests
+        run: npm --prefix api test
+
+      - name: Build API application
+        run: npm --prefix api run build
 
       - name: Run Angular unit tests
         run: npm test -- --watch=false
@@ -46,7 +55,7 @@ jobs:
         run: npm run build
 
   build-and-push:
-    name: Build & Push Docker Image (GHCR)
+    name: Build & Push Docker Images (GHCR)
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -55,17 +64,20 @@ jobs:
       packages: write
     outputs:
       image_ref: ${{ steps.image.outputs.ref }}
+      api_image_ref: ${{ steps.image.outputs.api_ref }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set lowercase image name and short SHA
+      - name: Set lowercase image names and short SHA
         id: image
         run: |
           IMAGE_NAME="$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           SHORT_SHA="$(printf '%s' "${GITHUB_SHA}" | cut -c1-7)"
           echo "name=ghcr.io/${IMAGE_NAME}" >> "${GITHUB_OUTPUT}"
           echo "ref=ghcr.io/${IMAGE_NAME}:sha-${SHORT_SHA}" >> "${GITHUB_OUTPUT}"
+          echo "api_name=ghcr.io/${IMAGE_NAME}-api" >> "${GITHUB_OUTPUT}"
+          echo "api_ref=ghcr.io/${IMAGE_NAME}-api:sha-${SHORT_SHA}" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -77,7 +89,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push image
+      - name: Build and push frontend image
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -86,6 +98,18 @@ jobs:
           tags: |
             ${{ steps.image.outputs.ref }}
             ${{ steps.image.outputs.name }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./api
+          file: ./api/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.image.outputs.api_ref }}
+            ${{ steps.image.outputs.api_name }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -109,6 +133,10 @@ jobs:
       VPS_SSH_KNOWN_HOSTS: ${{ secrets.VPS_SSH_KNOWN_HOSTS || vars.VPS_SSH_KNOWN_HOSTS }}
       APP_DOMAIN: ${{ secrets.APP_DOMAIN || vars.APP_DOMAIN }}
       IMAGE_REF: ${{ needs.build-and-push.outputs.image_ref }}
+      API_IMAGE_REF: ${{ needs.build-and-push.outputs.api_image_ref }}
+      ADMIN_USERNAME: ${{ secrets.ADMIN_USERNAME || vars.ADMIN_USERNAME }}
+      ADMIN_PASSWORD_HASH: ${{ secrets.ADMIN_PASSWORD_HASH }}
+      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -117,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           missing=0
-          for var_name in VPS_HOST VPS_USER VPS_SSH_KEY APP_DOMAIN IMAGE_REF; do
+          for var_name in VPS_HOST VPS_USER VPS_SSH_KEY APP_DOMAIN IMAGE_REF API_IMAGE_REF ADMIN_USERNAME ADMIN_PASSWORD_HASH SESSION_SECRET; do
             if [[ -z "${!var_name:-}" ]]; then
               echo "::error::Missing required deployment secret/variable: ${var_name}"
               missing=1
@@ -157,49 +185,33 @@ jobs:
           fi
           chmod 600 "${HOME}/.ssh/known_hosts"
 
-      - name: Render production .env securely
-        env:
-          APP_DISPLAY_NAME: ${{ secrets.APP_DISPLAY_NAME || vars.APP_DISPLAY_NAME }}
-          APP_ROLE_FR_CA: ${{ secrets.APP_ROLE_FR_CA || vars.APP_ROLE_FR_CA }}
-          APP_ROLE_PT_BR: ${{ secrets.APP_ROLE_PT_BR || vars.APP_ROLE_PT_BR }}
-          APP_ROLE_EN: ${{ secrets.APP_ROLE_EN || vars.APP_ROLE_EN }}
-          APP_BIO_FR_CA: ${{ secrets.APP_BIO_FR_CA || vars.APP_BIO_FR_CA }}
-          APP_BIO_PT_BR: ${{ secrets.APP_BIO_PT_BR || vars.APP_BIO_PT_BR }}
-          APP_BIO_EN: ${{ secrets.APP_BIO_EN || vars.APP_BIO_EN }}
-          APP_LINKEDIN_URL: ${{ secrets.APP_LINKEDIN_URL || vars.APP_LINKEDIN_URL }}
-          APP_GITHUB_URL: ${{ secrets.APP_GITHUB_URL || vars.APP_GITHUB_URL }}
+      - name: Render production .env and .api.env securely
         run: |
           set -euo pipefail
           umask 077
           node -e '
             const fs = require("node:fs");
-            const bareKeys = ["IMAGE_REF", "APP_DOMAIN"];
-            const quotedKeys = [
-              "APP_DISPLAY_NAME",
-              "APP_ROLE_FR_CA",
-              "APP_ROLE_PT_BR",
-              "APP_ROLE_EN",
-              "APP_BIO_FR_CA",
-              "APP_BIO_PT_BR",
-              "APP_BIO_EN",
-              "APP_LINKEDIN_URL",
-              "APP_GITHUB_URL",
-            ];
-            const lines = [];
-            for (const key of bareKeys) {
-              const val = (process.env[key] ?? "").replace(/\r?\n/g, "").trim();
-              lines.push(`${key}=${val}`);
-            }
-            for (const key of quotedKeys) {
-              const normalized = (process.env[key] ?? "").replace(/\r?\n/g, " ").trim();
-              const escaped = normalized.replace(/\\/g, "\\\\").replace(/"/g, "\\\"");
-              lines.push(`${key}="${escaped}"`);
-            }
-            fs.writeFileSync(".deploy.env", `${lines.join("\n")}\n`, { mode: 0o600 });
-          '
-          chmod 600 .deploy.env
+            const composeKeys = ["IMAGE_REF", "API_IMAGE_REF", "APP_DOMAIN"];
+            const apiKeys = ["ADMIN_USERNAME", "ADMIN_PASSWORD_HASH", "SESSION_SECRET"];
 
-      - name: Upload deploy stack and .env to VPS
+            const composeLines = composeKeys.map((key) => {
+              const val = (process.env[key] ?? "").replace(/\r?\n/g, "").trim();
+              return `${key}=${val}`;
+            });
+            fs.writeFileSync(".deploy.env", `${composeLines.join("\n")}\n`, { mode: 0o600 });
+
+            const apiLines = apiKeys.map((key) => {
+              const val = (process.env[key] ?? "").replace(/\r?\n/g, "").trim();
+              if (val.includes("\x27")) {
+                throw new Error(`${key} must not contain single quotes`);
+              }
+              return `${key}=\x27${val}\x27`;
+            });
+            fs.writeFileSync(".deploy.api.env", `${apiLines.join("\n")}\n`, { mode: 0o600 });
+          '
+          chmod 600 .deploy.env .deploy.api.env
+
+      - name: Upload deploy stack and env files to VPS
         run: |
           set -euo pipefail
           SSH_OPTS=(-i "${HOME}/.ssh/id_deploy" -p "${VPS_PORT}" -o StrictHostKeyChecking=yes -o BatchMode=yes)
@@ -209,11 +221,12 @@ jobs:
             deploy/docker-compose.yml \
             deploy/Caddyfile \
             .deploy.env \
+            .deploy.api.env \
             "${VPS_USER}@${VPS_HOST}:/opt/landing-page/"
           ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" \
-            "mv /opt/landing-page/.deploy.env /opt/landing-page/.env && chmod 600 /opt/landing-page/.env"
+            "mv /opt/landing-page/.deploy.env /opt/landing-page/.env && mv /opt/landing-page/.deploy.api.env /opt/landing-page/.api.env && chmod 600 /opt/landing-page/.env /opt/landing-page/.api.env"
 
-      - name: Pull image, restart containers, and verify internal health
+      - name: Pull images, restart containers, and verify internal health
         env:
           GHCR_ACTOR: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -241,17 +254,18 @@ jobs:
           docker compose pull
           docker compose up -d --remove-orphans
 
-          app_ready=0
+          stack_ready=0
           for _ in $(seq 1 12); do
-            if docker compose exec -T app wget -q -O /dev/null http://127.0.0.1/config.json; then
-              app_ready=1
+            if docker compose exec -T app wget -q -O /dev/null http://127.0.0.1/ && \
+               docker compose exec -T api wget -q -O /dev/null http://127.0.0.1:3000/api/health; then
+              stack_ready=1
               break
             fi
             sleep 5
           done
 
-          if [[ "${app_ready}" -ne 1 ]]; then
-            echo "::error::Internal app container healthcheck failed."
+          if [[ "${stack_ready}" -ne 1 ]]; then
+            echo "::error::Internal app/api container healthcheck failed."
             exit 1
           fi
 
@@ -263,7 +277,7 @@ jobs:
           set -euo pipefail
           https_ready=0
           for _ in $(seq 1 18); do
-            if curl -fsS --max-time 10 "https://${APP_DOMAIN}/config.json" >/dev/null; then
+            if curl -fsS --max-time 10 "https://${APP_DOMAIN}/api/health" >/dev/null; then
               https_ready=1
               break
             fi
@@ -271,10 +285,10 @@ jobs:
           done
 
           if [[ "${https_ready}" -ne 1 ]]; then
-            echo "::error::External HTTPS healthcheck failed for https://${APP_DOMAIN}/config.json"
+            echo "::error::External HTTPS healthcheck failed for https://${APP_DOMAIN}/api/health"
             SSH_OPTS=(-i "${HOME}/.ssh/id_deploy" -p "${VPS_PORT}" -o StrictHostKeyChecking=yes -o BatchMode=yes)
             ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" \
-              "cd /opt/landing-page && docker compose ps && docker compose logs --tail=50 caddy" || true
+              "cd /opt/landing-page && docker compose ps && docker compose logs --tail=50 caddy api" || true
             exit 1
           fi
           echo "External HTTPS healthcheck passed."
@@ -286,4 +300,4 @@ jobs:
             SSH_OPTS=(-i "${HOME}/.ssh/id_deploy" -p "${VPS_PORT}" -o StrictHostKeyChecking=yes -o BatchMode=yes)
             ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" "docker logout ghcr.io >/dev/null 2>&1 || true" || true
           fi
-          rm -f "${HOME}/.ssh/id_deploy" .deploy.env
+          rm -f "${HOME}/.ssh/id_deploy" .deploy.env .deploy.api.env

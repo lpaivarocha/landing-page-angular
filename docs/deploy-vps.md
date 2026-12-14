@@ -65,21 +65,15 @@ Cadastre os **Secrets** obrigatórios no ambiente `production`:
 | `VPS_USER` | `deploy` |
 | `VPS_SSH_KEY` | Conteúdo completo da chave privada `~/.ssh/landing_page_deploy_ed25519` |
 | `APP_DOMAIN` | `example.com` (domínio raiz sem `https://` e sem `www.`) |
-| `APP_DISPLAY_NAME` | Nome exibido na landing page |
-| `APP_ROLE_FR_CA` | Cargo em francês canadense |
-| `APP_ROLE_PT_BR` | Cargo em português |
-| `APP_ROLE_EN` | Cargo em inglês |
-| `APP_BIO_FR_CA` | Bio em francês canadense |
-| `APP_BIO_PT_BR` | Bio em português |
-| `APP_BIO_EN` | Bio em inglês |
-| `APP_LINKEDIN_URL` | `https://www.linkedin.com/in/example` |
-| `APP_GITHUB_URL` | `https://github.com/example` |
+| `ADMIN_USERNAME` | Nome de usuário para login em `/admin/login` |
+| `ADMIN_PASSWORD_HASH` | Hash `scrypt` gerado localmente com `npm --prefix api run hash-password` |
+| `SESSION_SECRET` | Segredo aleatório com no mínimo 32 caracteres (ex.: `openssl rand -hex 32`) |
+
+> Os dados do Perfil ("Sobre mim") e os posts em Markdown são editados diretamente no painel `/admin` e persistidos no volume SQLite (`api_data:/data/cms.sqlite`) — não precisam mais ser cadastrados no GitHub.
 
 **Opcionais** (em Secrets ou Variables do ambiente `production`):
 - `VPS_PORT`: porta SSH customizada (padrão: `22`).
 - `VPS_SSH_KNOWN_HOSTS`: saída do `ssh-keyscan` para pinning estrito de host key.
-
-> Nota: qualquer chave `APP_*` ou `APP_DOMAIN` também pode ser cadastrada como **Variable** em vez de **Secret** caso prefira visualizá-la facilmente na interface do GitHub; o workflow aceita ambos (`secrets.X || vars.X`).
 
 ---
 
@@ -88,14 +82,18 @@ Cadastre os **Secrets** obrigatórios no ambiente `production`:
 - **Manual:** vá em **Actions → CI & Deploy to VPS → Run workflow**.
 
 O workflow executará automaticamente:
-1. `verify`: testes Angular + testes de configuração + testes de contrato do deploy + build.
-2. `build-and-push`: build Docker multi-stage e push no `ghcr.io` com tags `sha-<short>` e `latest`.
-3. `deploy`: envia `docker-compose.yml`, `Caddyfile` e `.env` (`chmod 600`) para `/opt/landing-page`, sobe os containers e valida `https://<APP_DOMAIN>/config.json`.
+1. `verify`: testes e build da API (`api/`) + testes Angular + testes de contrato do deploy + build Angular.
+2. `build-and-push`: build Docker multi-stage e push no `ghcr.io` das imagens `app` e `api`.
+3. `deploy`: envia `docker-compose.yml`, `Caddyfile` e `.env` (`chmod 600`) para `/opt/landing-page`, sobe os containers (`app`, `api`, `caddy`) e valida `https://<APP_DOMAIN>/api/health`.
 
-### Comandos úteis de diagnóstico na VPS
+### Comandos úteis de diagnóstico e backup SQLite na VPS
 ```bash
 cd /opt/landing-page
 docker compose ps
-docker compose logs --tail=50 caddy
-docker compose logs --tail=50 app
+docker compose logs --tail=50 caddy api app
+
+# Backup consistente do banco SQLite (seguro para modo WAL)
+docker compose exec -T api node -e "const { DatabaseSync } = require('node:sqlite'); const db = new DatabaseSync('/data/cms.sqlite'); db.exec(\"VACUUM INTO '/tmp/backup-cms.sqlite'\"); db.close();"
+docker compose cp api:/tmp/backup-cms.sqlite ./backup-cms.sqlite
+docker compose exec -T api rm -f /tmp/backup-cms.sqlite
 ```

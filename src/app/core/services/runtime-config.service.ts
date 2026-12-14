@@ -79,10 +79,19 @@ export class RuntimeConfigService {
 
   async load(): Promise<void> {
     try {
-      const raw = await firstValueFrom(this.http.get<unknown>('/config.json'));
+      const raw = await firstValueFrom(this.http.get<unknown>('/api/profile'));
       this.state.set(sanitizeProfileConfig(raw));
     } catch {
       this.state.set(EMPTY_PROFILE_CONFIG);
+    }
+  }
+
+  async refresh(): Promise<void> {
+    try {
+      const raw = await firstValueFrom(this.http.get<unknown>('/api/profile'));
+      this.state.set(sanitizeProfileConfig(raw));
+    } catch {
+      // Preserve last known profile state on transient refresh failure
     }
   }
 }

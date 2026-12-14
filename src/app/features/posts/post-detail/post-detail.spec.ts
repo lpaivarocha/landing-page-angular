@@ -14,7 +14,7 @@ describe('PostDetailComponent (AC-02)', () => {
       'fr-CA': {
         title: 'Titre IA',
         summary: 'Resume',
-        paragraphs: ['Premier paragraphe.', 'Deuxieme paragraphe.'],
+        content: '## Section IA\n\nPremier paragraphe avec **gras**.\n\n<script>alert(1)</script>',
       },
     },
   };
@@ -47,7 +47,10 @@ describe('PostDetailComponent (AC-02)', () => {
     const article = fixture.nativeElement.querySelector('[data-testid="post-article"]');
     expect(article).not.toBeNull();
     expect(article.textContent).toContain('Titre IA');
-    expect(article.textContent).toContain('Premier paragraphe.');
+    expect(article.textContent).toContain('Premier paragraphe');
+    expect(article.querySelector('h2')?.textContent).toBe('Section IA');
+    expect(article.querySelector('strong')?.textContent).toBe('gras');
+    expect(article.querySelector('script')).toBeNull();
   });
 
   it('renders not found state when slug does not exist', async () => {

@@ -33,6 +33,7 @@ describe('HeaderComponent (AC-04)', () => {
 
     expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
     expect(fixture.nativeElement.textContent).toContain('Sobre mim');
+    expect(fixture.nativeElement.querySelector('a[href*="/admin"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('nav')?.getAttribute('aria-label')).toBe(
       'Navegação principal',
     );

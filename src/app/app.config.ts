@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { routes } from './app.routes';
 import { RuntimeConfigService } from './core/services/runtime-config.service';
 import { CONTENT_PROVIDER } from './core/ports/content-provider.port';
-import { StaticJsonContentProvider } from './core/adapters/static-json-content.provider';
+import { ApiContentProvider } from './core/adapters/api-content.provider';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -12,7 +12,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(),
     {
       provide: CONTENT_PROVIDER,
-      useClass: StaticJsonContentProvider,
+      useClass: ApiContentProvider,
     },
     provideAppInitializer(() => inject(RuntimeConfigService).load()),
   ],

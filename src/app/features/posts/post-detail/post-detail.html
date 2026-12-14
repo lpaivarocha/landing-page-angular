@@ -29,10 +29,6 @@
       }
     </header>
 
-    <div class="article-body">
-      @for (paragraph of article.paragraphs; track $index) {
-        <p>{{ paragraph }}</p>
-      }
-    </div>
+    <div class="article-body markdown-content" [innerHTML]="renderedHtml()"></div>
   </article>
 }

@@ -19,10 +19,10 @@ describe('RuntimeConfigService (AC-03, AC-05)', () => {
     httpMock.verify();
   });
 
-  it('loads and sanitizes valid runtime config from /config.json', async () => {
+  it('loads and sanitizes valid profile config from /api/profile', async () => {
     const loadPromise = service.load();
 
-    const req = httpMock.expectOne('/config.json');
+    const req = httpMock.expectOne('/api/profile');
     expect(req.request.method).toBe('GET');
     req.flush({
       displayName: '  Dev User  ',
@@ -41,11 +41,11 @@ describe('RuntimeConfigService (AC-03, AC-05)', () => {
     expect(service.config().socialLinks.github).toBeUndefined();
   });
 
-  it('falls back safely to empty config when /config.json is missing (404)', async () => {
+  it('falls back safely to empty config when /api/profile is unavailable (503)', async () => {
     const loadPromise = service.load();
 
-    const req = httpMock.expectOne('/config.json');
-    req.flush('Not Found', { status: 404, statusText: 'Not Found' });
+    const req = httpMock.expectOne('/api/profile');
+    req.flush('Unavailable', { status: 503, statusText: 'Service Unavailable' });
 
     await loadPromise;
 

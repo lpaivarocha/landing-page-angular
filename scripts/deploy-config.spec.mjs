@@ -20,8 +20,8 @@ function extractYamlBlock(yamlContent, headerRegex) {
   return nextSibling === -1 ? rest : rest.slice(0, nextSibling);
 }
 
-describe('AC-01: GitHub Actions CI & VPS Deploy workflow', () => {
-  it('defines valid indentation, triggers, concurrency, and verify -> build-and-push -> deploy jobs', () => {
+describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
+  it('defines valid indentation, triggers, concurrency, and verify -> build-and-push -> deploy jobs for app and api', () => {
     const workflow = readProjectFile('.github/workflows/deploy.yml');
 
     assert.equal(workflow.includes('\t'), false, 'YAML workflow must not contain tab characters');
@@ -31,6 +31,9 @@ describe('AC-01: GitHub Actions CI & VPS Deploy workflow', () => {
 
     const verifyBlock = extractYamlBlock(workflow, /^\s{2}verify:\s*$/m);
     assert.match(verifyBlock, /npm ci/);
+    assert.match(verifyBlock, /npm --prefix api ci/);
+    assert.match(verifyBlock, /npm --prefix api test/);
+    assert.match(verifyBlock, /npm --prefix api run build/);
     assert.match(verifyBlock, /npm test -- --watch=false/);
     assert.match(verifyBlock, /node --test scripts\/generate-config\.spec\.mjs/);
     assert.match(verifyBlock, /node --test scripts\/deploy-config\.spec\.mjs/);
@@ -41,6 +44,8 @@ describe('AC-01: GitHub Actions CI & VPS Deploy workflow', () => {
     assert.match(buildBlock, /github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
     assert.match(buildBlock, /packages:\s*write/);
     assert.match(buildBlock, /ghcr\.io/);
+    assert.match(buildBlock, /file:\s*\.\/Dockerfile/);
+    assert.match(buildBlock, /file:\s*\.\/api\/Dockerfile/);
 
     const deployBlock = extractYamlBlock(workflow, /^\s{2}deploy:\s*$/m);
     assert.match(deployBlock, /needs:\s*build-and-push/);
@@ -50,36 +55,55 @@ describe('AC-01: GitHub Actions CI & VPS Deploy workflow', () => {
     assert.match(deployBlock, /cancel-in-progress:\s*false/);
   });
 
-  it('validates secrets/formats, sanitizes CRLF, escapes .env values, and diagnoses failures', () => {
+  it('validates secrets/formats, sanitizes CRLF, renders .env securely, and verifies /api/health', () => {
     const workflow = readProjectFile('.github/workflows/deploy.yml');
     const deployBlock = extractYamlBlock(workflow, /^\s{2}deploy:\s*$/m);
 
-    for (const requiredVar of ['VPS_HOST', 'VPS_USER', 'VPS_SSH_KEY', 'APP_DOMAIN']) {
+    for (const requiredVar of [
+      'VPS_HOST',
+      'VPS_USER',
+      'VPS_SSH_KEY',
+      'APP_DOMAIN',
+      'API_IMAGE_REF',
+      'ADMIN_USERNAME',
+      'ADMIN_PASSWORD_HASH',
+      'SESSION_SECRET',
+    ]) {
       assert.match(deployBlock, new RegExp(requiredVar), `Deploy job must reference ${requiredVar}`);
     }
 
     assert.match(deployBlock, /tr -d '\\r'/);
     assert.match(deployBlock, /\[\[ ! -s "\$\{HOME\}\/\.ssh\/known_hosts" \]\]/);
     assert.match(deployBlock, /chmod 600/);
+    assert.match(deployBlock, /\.deploy\.api\.env/);
+    assert.match(deployBlock, /\/opt\/landing-page\/\.api\.env/);
     assert.match(deployBlock, /trap on_exit EXIT/);
     assert.match(deployBlock, /docker compose pull/);
     assert.match(deployBlock, /docker compose up -d --remove-orphans/);
     assert.match(deployBlock, /docker image prune -f/);
-    assert.match(deployBlock, /https:\/\/\$\{APP_DOMAIN\}\/config\.json/);
+    assert.match(deployBlock, /https:\/\/\$\{APP_DOMAIN\}\/api\/health/);
   });
 });
 
-describe('AC-02: Production Docker Compose & Caddy reverse proxy stack', () => {
-  it('isolates app on internal network and exposes only ports 80 and 443 via Caddy on internal network', () => {
+describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack', () => {
+  it('isolates app and api on internal network with SQLite volume and exposes only ports 80 and 443 via Caddy', () => {
     const compose = readProjectFile('deploy/docker-compose.yml');
 
     assert.equal(compose.includes('\t'), false, 'docker-compose.yml must not contain tab characters');
 
     const appBlock = extractYamlBlock(compose, /^\s{2}app:\s*$/m);
     assert.match(appBlock, /image:\s*\$\{IMAGE_REF:\?/);
-    assert.match(appBlock, /env_file:\s*\n\s*-\s*\.env/);
+    assert.doesNotMatch(appBlock, /env_file:/, 'app service must not mount API secrets via env_file');
     assert.match(appBlock, /networks:\s*\n\s*-\s*internal/);
     assert.doesNotMatch(appBlock, /^\s+ports:/m, 'app service must not publish host ports');
+
+    const apiBlock = extractYamlBlock(compose, /^\s{2}api:\s*$/m);
+    assert.match(apiBlock, /image:\s*\$\{API_IMAGE_REF:\?/);
+    assert.match(apiBlock, /env_file:\s*\n\s*-\s*\.api\.env/);
+    assert.match(apiBlock, /api_data:\/data/);
+    assert.match(apiBlock, /\/api\/health/);
+    assert.match(apiBlock, /networks:\s*\n\s*-\s*internal/);
+    assert.doesNotMatch(apiBlock, /^\s+ports:/m, 'api service must not publish host ports');
 
     const caddyBlock = extractYamlBlock(compose, /^\s{2}caddy:\s*$/m);
     assert.match(caddyBlock, /image:\s*caddy:2-alpine/);
@@ -91,12 +115,14 @@ describe('AC-02: Production Docker Compose & Caddy reverse proxy stack', () => {
     assert.match(caddyBlock, /networks:\s*\n\s*-\s*internal/);
   });
 
-  it('configures parameterized HTTPS domain, www redirect, reverse proxy, and security headers in Caddyfile', () => {
+  it('configures parameterized HTTPS domain, www redirect, /api/* and /* reverse proxy, and security headers in Caddyfile', () => {
     const caddyfile = readProjectFile('deploy/Caddyfile');
 
     assert.match(caddyfile, /www\.\{\$APP_DOMAIN\}/);
     assert.match(caddyfile, /redir\s+https:\/\/\{\$APP_DOMAIN\}\{uri\}\s+permanent/);
     assert.match(caddyfile, /^\{\$APP_DOMAIN\}\s*\{/m);
+    assert.match(caddyfile, /handle\s+\/api\/\*/);
+    assert.match(caddyfile, /reverse_proxy\s+api:3000/);
     assert.match(caddyfile, /reverse_proxy\s+app:80/);
     assert.match(caddyfile, /Strict-Transport-Security/);
     assert.match(caddyfile, /X-Content-Type-Options\s+"nosniff"/);
@@ -125,22 +151,23 @@ describe('AC-03: Idempotent Ubuntu VPS bootstrap script', () => {
     assert.match(script, /\/opt\/landing-page/);
     assert.match(script, /authorized_keys/);
 
-    // Safety: SSH_PORT validation and SSH UFW rule must precede ufw enable
     const sshRuleIndex = script.indexOf('ufw allow "${SSH_PORT}/tcp"');
     const ufwEnableIndex = script.indexOf('ufw --force enable');
     assert.ok(sshRuleIndex > -1 && ufwEnableIndex > sshRuleIndex, 'SSH UFW rule must precede ufw enable');
   });
 });
 
-describe('AC-04: Privacy & placeholder hygiene across deploy files and docs', () => {
+describe('AC-04 / AC-08: Privacy & placeholder hygiene across deploy files and docs', () => {
   const filesToCheck = [
     '.github/workflows/deploy.yml',
     'deploy/docker-compose.yml',
     'deploy/Caddyfile',
     'deploy/.env.example',
     'deploy/vps-bootstrap.sh',
+    'api/Dockerfile',
     'docs/deploy-vps.md',
     'docs/adr/0003-vps-deploy-with-ghcr-and-caddy.md',
+    'docs/adr/0004-fastify-sqlite-cms-api-and-admin-panel.md',
     'docs/project/codebase-map.md',
   ];
 
@@ -149,16 +176,11 @@ describe('AC-04: Privacy & placeholder hygiene across deploy files and docs', ()
 
     const expectedKeys = [
       'IMAGE_REF=',
+      'API_IMAGE_REF=',
       'APP_DOMAIN=example.com',
-      'APP_DISPLAY_NAME=',
-      'APP_ROLE_FR_CA=',
-      'APP_ROLE_PT_BR=',
-      'APP_ROLE_EN=',
-      'APP_BIO_FR_CA=',
-      'APP_BIO_PT_BR=',
-      'APP_BIO_EN=',
-      'APP_LINKEDIN_URL=',
-      'APP_GITHUB_URL=',
+      'ADMIN_USERNAME=',
+      'ADMIN_PASSWORD_HASH=',
+      'SESSION_SECRET=',
     ];
 
     for (const key of expectedKeys) {
