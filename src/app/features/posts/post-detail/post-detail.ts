@@ -5,6 +5,7 @@ import { catchError, of, switchMap } from 'rxjs';
 import { CONTENT_PROVIDER } from '../../../core/ports/content-provider.port';
 import { I18nService } from '../../../core/services/i18n.service';
 import { resolvePostForLocale } from '../../../core/models/post.model';
+import { renderMarkdownToSafeHtml } from '../../../core/utils/markdown.util';
 
 @Component({
   selector: 'app-post-detail',
@@ -41,5 +42,9 @@ export class PostDetailComponent {
   protected readonly isFallbackLocale = computed(() => {
     const resolved = this.post();
     return resolved !== null && resolved.resolvedLocale !== this.i18n.locale();
+  });
+  protected readonly renderedHtml = computed(() => {
+    const resolved = this.post();
+    return resolved ? renderMarkdownToSafeHtml(resolved.content) : '';
   });
 }

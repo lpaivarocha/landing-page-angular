@@ -24,6 +24,23 @@ export interface UiTranslations {
   notFoundDescription: string;
   notFoundBackHome: string;
   footerTagline: string;
+  adminLoginTitle: string;
+  adminUsername: string;
+  adminPassword: string;
+  adminLoginButton: string;
+  adminInvalidCredentials: string;
+  adminRateLimited: string;
+  adminDashboardTitle: string;
+  adminLogout: string;
+  adminTabPosts: string;
+  adminTabProfile: string;
+  adminNewPost: string;
+  adminEditPost: string;
+  adminSave: string;
+  adminEdit: string;
+  adminDelete: string;
+  adminSaved: string;
+  adminSaveError: string;
 }
 
 export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
@@ -53,6 +70,23 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     notFoundDescription: 'La page demandée n’existe pas.',
     notFoundBackHome: 'Retour à l’accueil',
     footerTagline: 'Construit avec Angular · Minimal Dark',
+    adminLoginTitle: 'Connexion administration',
+    adminUsername: 'Utilisateur',
+    adminPassword: 'Mot de passe',
+    adminLoginButton: 'Se connecter',
+    adminInvalidCredentials: 'Identifiants invalides.',
+    adminRateLimited: 'Trop de tentatives. Réessayez plus tard.',
+    adminDashboardTitle: 'Gestion du contenu',
+    adminLogout: 'Déconnexion',
+    adminTabPosts: 'Articles',
+    adminTabProfile: 'Profil',
+    adminNewPost: 'Nouvel article',
+    adminEditPost: 'Modifier l’article',
+    adminSave: 'Enregistrer',
+    adminEdit: 'Modifier',
+    adminDelete: 'Supprimer',
+    adminSaved: 'Enregistré avec succès.',
+    adminSaveError: 'Erreur lors de l’enregistrement. Vérifiez les champs.',
   },
   'pt-BR': {
     navAriaLabel: 'Navegação principal',
@@ -80,6 +114,23 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     notFoundDescription: 'A página solicitada não existe.',
     notFoundBackHome: 'Voltar para o início',
     footerTagline: 'Construído com Angular · Minimal Dark',
+    adminLoginTitle: 'Login administrativo',
+    adminUsername: 'Usuário',
+    adminPassword: 'Senha',
+    adminLoginButton: 'Entrar',
+    adminInvalidCredentials: 'Credenciais inválidas.',
+    adminRateLimited: 'Muitas tentativas. Tente novamente em instantes.',
+    adminDashboardTitle: 'Gestão de conteúdo',
+    adminLogout: 'Sair',
+    adminTabPosts: 'Posts',
+    adminTabProfile: 'Perfil',
+    adminNewPost: 'Novo post',
+    adminEditPost: 'Editar post',
+    adminSave: 'Salvar',
+    adminEdit: 'Editar',
+    adminDelete: 'Excluir',
+    adminSaved: 'Salvo com sucesso.',
+    adminSaveError: 'Erro ao salvar. Verifique os campos preenchidos.',
   },
   en: {
     navAriaLabel: 'Main navigation',
@@ -107,5 +158,22 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     notFoundDescription: 'The requested page does not exist.',
     notFoundBackHome: 'Back to home',
     footerTagline: 'Built with Angular · Minimal Dark',
+    adminLoginTitle: 'Admin sign in',
+    adminUsername: 'Username',
+    adminPassword: 'Password',
+    adminLoginButton: 'Sign in',
+    adminInvalidCredentials: 'Invalid credentials.',
+    adminRateLimited: 'Too many attempts. Please try again later.',
+    adminDashboardTitle: 'Content management',
+    adminLogout: 'Sign out',
+    adminTabPosts: 'Posts',
+    adminTabProfile: 'Profile',
+    adminNewPost: 'New post',
+    adminEditPost: 'Edit post',
+    adminSave: 'Save',
+    adminEdit: 'Edit',
+    adminDelete: 'Delete',
+    adminSaved: 'Saved successfully.',
+    adminSaveError: 'Failed to save. Check the form fields.',
   },
 };

@@ -13,5 +13,11 @@ www.{$APP_DOMAIN} {
 		-Server
 	}
 
-	reverse_proxy app:80
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		reverse_proxy app:80
+	}
 }

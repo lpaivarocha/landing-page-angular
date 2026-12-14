@@ -1,0 +1,58 @@
+import { isValidPasswordHashFormat } from './auth/password.js';
+
+export interface ApiConfig {
+  port: number;
+  host: string;
+  dbPath: string;
+  adminUsername: string;
+  adminPasswordHash: string;
+  sessionSecret: string;
+  sessionTtlSeconds: number;
+  isProduction: boolean;
+  rateLimitMax: number;
+  rateLimitWindowMs: number;
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
+  const portRaw = env.PORT?.trim() || '3000';
+  const port = Number.parseInt(portRaw, 10);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid PORT: ${portRaw}`);
+  }
+
+  const sessionSecret = (env.SESSION_SECRET ?? '').trim();
+  if (sessionSecret.length < 32) {
+    throw new Error('SESSION_SECRET must be at least 32 characters long.');
+  }
+
+  const adminUsername = (env.ADMIN_USERNAME ?? '').trim();
+  const adminPasswordHash = (env.ADMIN_PASSWORD_HASH ?? '').trim();
+  if (!adminUsername || !adminPasswordHash) {
+    throw new Error('ADMIN_USERNAME and ADMIN_PASSWORD_HASH are required.');
+  }
+  if (!isValidPasswordHashFormat(adminPasswordHash)) {
+    throw new Error('ADMIN_PASSWORD_HASH must be a valid scrypt hash (scrypt:N:r:p:salt:key).');
+  }
+
+  const ttlRaw = env.SESSION_TTL_SECONDS?.trim() || '86400';
+  const sessionTtlSeconds = Number.parseInt(ttlRaw, 10);
+  if (!Number.isInteger(sessionTtlSeconds) || sessionTtlSeconds < 60) {
+    throw new Error(`Invalid SESSION_TTL_SECONDS: ${ttlRaw}`);
+  }
+
+  const rateLimitMax = Number.parseInt(env.RATE_LIMIT_MAX?.trim() || '5', 10);
+  const rateLimitWindowMs = Number.parseInt(env.RATE_LIMIT_WINDOW_MS?.trim() || '60000', 10);
+
+  return {
+    port,
+    host: env.HOST?.trim() || '0.0.0.0',
+    dbPath: env.DB_PATH?.trim() || './data/cms.sqlite',
+    adminUsername,
+    adminPasswordHash,
+    sessionSecret,
+    sessionTtlSeconds,
+    isProduction: env.NODE_ENV === 'production',
+    rateLimitMax: Number.isInteger(rateLimitMax) && rateLimitMax > 0 ? rateLimitMax : 5,
+    rateLimitWindowMs: Number.isInteger(rateLimitWindowMs) && rateLimitWindowMs > 0 ? rateLimitWindowMs : 60000,
+  };
+}

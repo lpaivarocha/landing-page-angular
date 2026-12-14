@@ -1,28 +1,27 @@
 # Architecture
 
-- **Last Updated:** `2026-12-12`
+- **Last Updated:** `2026-12-13`
 
 ## Tech Stack
-- **Language / Runtime:** TypeScript 6 / Node.js 22+ (Angular 22)
-- **Frameworks / Core Libraries:** Angular 22 (Standalone Components + Signals), roteamento SPA, `I18nService` em runtime (`fr-CA` padrão, `pt-BR`, `en`)
-- **Storage / Persistence:** v1 baseada em `/content/posts.json` atrás do contrato `CONTENT_PROVIDER` (`StaticJsonContentProvider`); preparada para futura migração para API/banco de dados na VPS
-- **Testing Stack:** Vitest 5 (`@angular/build:unit-test` + `jsdom`) e `node --test` para `scripts/generate-config.mjs`
+- **Frontend:** Angular 22 (Standalone Components + Signals), TypeScript 6, i18n em runtime (`fr-CA` padrão, `pt-BR`, `en`), renderizador puro de Markdown sanitizado contra XSS, feature `/admin` *lazy-loaded*.
+- **Backend API (`api/`):** Node.js 22 + TypeScript + **Fastify** + **Zod** + **`node:sqlite`** (`DatabaseSync`, 100% open-source gratuito, sem compilação nativa).
+- **Infraestrutura (VPS):** Docker Compose com rede `internal` isolada (`app` Nginx + `api` Fastify/SQLite com volume `api_data` + `caddy` reverse proxy HTTPS roteando `/api/*` → `api:3000` e `/*` → `app:80`).
+- **Testing Stack:** `node:test` + `fastify.inject()` (API), Vitest 5 (`@angular/build:unit-test` + `jsdom`, Frontend) e `node --test` para contratos de deploy/config.
 
 ## High-Level Structure
-- **Presentation Layer (`pages/`, `components/`):** componentes Angular puros e minimalistas (dark theme), desacoplados da origem dos dados.
-- **Domain / Contracts (`core/models/`, `core/ports/`):** interfaces `ContentProvider`, `ProfileConfig`, `Post` e `SupportedLocale`.
-- **Infrastructure / Adapters (`core/services/`, `core/adapters/`):**
-  - Implementação v1 do `ContentProvider` (leitura de Markdown/JSON).
-  - `RuntimeConfigService` carregando dados pessoais a partir de variáveis de ambiente / configuração externa injetada na VPS.
-  - `I18nService` gerenciando idioma ativo (`pt-BR`, `en`, `fr-CA`), traduções de UI e fallback.
-
-## Key Integrations & External Dependencies
-- Links externos (LinkedIn, GitHub) injetados por configuração externa (`.env` da VPS ou GitHub Secrets/Variables).
-- Deploy em VPS via Docker multi-stage (`node:22-alpine` → `nginx:1.27-alpine` + `jq`) com `docker/entrypoint.sh` gerando `/config.json` no startup (ver `docs/adr/0001-runtime-config-and-privacy-on-vps.md`).
+- **Presentation Layer (`src/app/features/`, `src/app/shared/`):** componentes Angular minimalistas dark desacoplados da fonte de dados, incluindo `/admin` *lazy-loaded* fora do menu público.
+- **Domain / Contracts (`src/app/core/models/`, `src/app/core/ports/`):** interfaces `ContentProvider`, `ProfileConfig`, `PostRecord`, `AdminPostRecord` e `SupportedLocale`.
+- **Infrastructure / Adapters (`src/app/core/adapters/`, `src/app/core/services/`):**
+  - `ApiContentProvider` consumindo `GET /api/posts` e `GET /api/posts/:slug`.
+  - `RuntimeConfigService` carregando o perfil de `GET /api/profile` com fallback seguro.
+  - `AuthService`, `AdminApiService` e `authGuard` integrados a `/api/auth/*` e `/api/admin/*`.
+- **CMS API (`api/src/`):**
+  - Autenticação de usuário único via `scrypt` (`timingSafeEqual`) + sessão HMAC-SHA256 em cookie `HttpOnly; SameSite=Strict` + rate limit no login.
+  - Repositórios SQLite (`posts`, `profile`) com migrações automáticas idempotentes no startup.
 
 ## Quality & Testability Principles
-- Toda regra de ordenação, fallback de idioma, filtragem e leitura de configuração fica isolada em serviços/funções puras para permitir **AI-TDD** rápido e determinístico.
-- Componentes recebem contratos tipados e são testados com mocks dos providers sem depender de rede ou filesystem real.
+- Toda lógica de segurança (hash, sessão, validação Zod, sanitização XSS de Markdown e URLs) fica isolada em módulos puros para **AI-TDD** rápido e determinístico.
+- A API usa factory `buildApp(config)` permitindo testes de integração reais com SQLite `:memory:` via `fastify.inject()`.
 
 ## Architectural Decisions (ADRs)
-Consulte `docs/adr/` para decisões estruturais registradas.
+Consulte `docs/adr/` para decisões estruturais registradas (`ADR-0001` a `ADR-0004`).
