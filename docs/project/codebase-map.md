@@ -8,16 +8,18 @@
 ## Directory Layout
 ```text
 leandro-rocha-landing-page/
-├── .github/workflows/          # CI: valida prefixo de branch de PR (feature/* ou hotfix/*)
+├── .github/workflows/          # CI: valida prefixo de branch de PR + CI/CD deploy na VPS
 ├── .githooks/                  # Hooks locais bloqueando commit/push direto na main
+├── deploy/                     # Stack VPS: docker-compose.yml, Caddyfile, .env.example, vps-bootstrap.sh
 ├── docker/                     # nginx.conf e entrypoint.sh (gera /config.json na VPS)
 ├── docs/
 │   ├── project/                # overview.md, architecture.md, codebase-map.md
-│   └── adr/                    # ADR-0001 (runtime config/privacy), ADR-0002 (i18n/ContentProvider)
+│   ├── adr/                    # ADR-0001 (runtime config), ADR-0002 (i18n/ContentProvider), ADR-0003 (VPS deploy)
+│   └── deploy-vps.md           # Guia passo a passo de bootstrap da VPS e GitHub Environment
 ├── public/
 │   ├── config.example.json     # Placeholder versionado (config.json real ignorado no Git)
 │   └── content/posts.json      # Posts v1 nos 3 idiomas (fr-CA, pt-BR, en)
-├── scripts/                    # generate-config.mjs + generate-config.spec.mjs
+├── scripts/                    # generate-config.mjs + generate-config.spec.mjs + deploy-config.spec.mjs
 ├── src/
 │   ├── styles.css              # Design system minimalista dark
 │   └── app/
@@ -52,6 +54,7 @@ leandro-rocha-landing-page/
 - **Scoped Angular Test:** `npx.cmd ng test --watch=false --include=<spec-file>`
 - **Full Angular Test:** `npm.cmd test -- --watch=false`
 - **Config Script Test:** `node --test scripts/generate-config.spec.mjs`
+- **Deploy Contract Test:** `node --test scripts/deploy-config.spec.mjs`
 
 ## Known Hotspots / Gotchas
 - **Privacidade:** nunca commitar `.env` nem `public/config.json` (ambos em `.gitignore` e `.dockerignore`).
