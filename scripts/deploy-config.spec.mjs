@@ -80,8 +80,9 @@ describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
     assert.match(deployBlock, /trap on_exit EXIT/);
     assert.match(deployBlock, /docker compose pull/);
     assert.match(deployBlock, /docker compose up -d --remove-orphans/);
+    assert.match(deployBlock, /caddy reload --config \/etc\/caddy\/Caddyfile/);
     assert.match(deployBlock, /docker image prune -f/);
-    assert.match(deployBlock, /https:\/\/\$\{APP_DOMAIN\}\/api\/health/);
+    assert.match(deployBlock, /https:\/\/\$\{APP_DOMAIN\}\/api\/health.*grep -q '"status":"ok"'/);
   });
 });
 
