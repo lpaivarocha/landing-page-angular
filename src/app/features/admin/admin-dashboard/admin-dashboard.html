@@ -1,0 +1,62 @@
+<section class="admin-dashboard" data-testid="admin-dashboard">
+  <header class="admin-header">
+    <div>
+      <p class="eyebrow">CMS Admin</p>
+      <h1>{{ i18n.t().adminDashboardTitle }}</h1>
+    </div>
+    <button type="button" class="btn-secondary" (click)="logout()">
+      {{ i18n.t().adminLogout }}
+    </button>
+  </header>
+
+  <div class="admin-tabs" role="tablist">
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'posts'"
+      (click)="selectTab('posts')"
+    >
+      {{ i18n.t().adminTabPosts }}
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      [class.active]="activeTab() === 'profile'"
+      (click)="selectTab('profile')"
+    >
+      {{ i18n.t().adminTabProfile }}
+    </button>
+  </div>
+
+  @if (feedbackMessage()) {
+    <p class="form-success" data-testid="admin-feedback">{{ feedbackMessage() }}</p>
+  }
+  @if (errorMessage()) {
+    <p class="form-error" data-testid="admin-error">{{ errorMessage() }}</p>
+  }
+
+  @if (activeTab() === 'posts') {
+    <div class="admin-section">
+      <app-admin-post-editor
+        [editingPost]="editingPost()"
+        [saving]="saving()"
+        [resetCounter]="editorResetCounter()"
+        (save)="savePost($event)"
+        (validationError)="handleEditorValidationError()"
+        (cancelEdit)="cancelEditPost()"
+      />
+
+      <app-admin-post-list
+        [posts]="posts()"
+        (edit)="startEditPost($event)"
+        (deleteConfirmed)="deletePost($event)"
+      />
+    </div>
+  } @else {
+    <app-admin-profile-form
+      [profile]="runtimeConfig.config()"
+      [saving]="saving()"
+      (save)="saveProfile($event)"
+    />
+  }
+</section>

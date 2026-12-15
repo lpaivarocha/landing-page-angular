@@ -48,7 +48,6 @@ npm.cmd run build
 
 # Contratos de deploy e privacidade
 node --test scripts/deploy-config.spec.mjs
-node --test scripts/generate-config.spec.mjs
 ```
 
 ## Deploy na VPS (GitHub Actions + GHCR + Caddy)

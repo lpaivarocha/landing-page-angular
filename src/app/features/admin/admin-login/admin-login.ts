@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -9,44 +9,8 @@ import { I18nService } from '../../../core/services/i18n.service';
   selector: 'app-admin-login',
   standalone: true,
   imports: [FormsModule],
-  template: `
-    <section class="admin-login card" data-testid="admin-login">
-      <p class="eyebrow">Admin</p>
-      <h1>{{ i18n.t().adminLoginTitle }}</h1>
-
-      <form class="admin-form" (ngSubmit)="submit()">
-        <label class="field">
-          <span>{{ i18n.t().adminUsername }}</span>
-          <input
-            type="text"
-            name="username"
-            autocomplete="username"
-            required
-            [(ngModel)]="username"
-          />
-        </label>
-
-        <label class="field">
-          <span>{{ i18n.t().adminPassword }}</span>
-          <input
-            type="password"
-            name="password"
-            autocomplete="current-password"
-            required
-            [(ngModel)]="password"
-          />
-        </label>
-
-        @if (errorMessage()) {
-          <p class="form-error" data-testid="login-error">{{ errorMessage() }}</p>
-        }
-
-        <button type="submit" class="btn-primary" [disabled]="submitting()">
-          {{ submitting() ? '...' : i18n.t().adminLoginButton }}
-        </button>
-      </form>
-    </section>
-  `,
+  templateUrl: './admin-login.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminLoginComponent {
   private readonly auth = inject(AuthService);

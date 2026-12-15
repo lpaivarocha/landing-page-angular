@@ -17,7 +17,6 @@ Regras locais do repositório seguindo a metodologia **AI-SDLC (Spec-Driven Deve
 ## 3. Comandos Principais
 *(No Windows PowerShell, usar `npm.cmd` / `npx.cmd` devido à ExecutionPolicy para scripts `.ps1`.)*
 - **Dev Server:** `npm.cmd start`
-- **Generate Local Config:** `npm.cmd run config:generate`
 - **Build:** `npm.cmd run build`
 - **Scoped Test:** `npx.cmd ng test --watch=false --include=<spec-file>`
-- **Full Test:** `npm.cmd test -- --watch=false` e `node --test scripts/generate-config.spec.mjs`
+- **Full Test:** `npm.cmd test -- --watch=false`, `npm.cmd --prefix api test` e `node --test scripts/deploy-config.spec.mjs`

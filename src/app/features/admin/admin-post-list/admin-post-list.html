@@ -1,0 +1,45 @@
+<div class="posts-admin-list" data-testid="admin-posts-list">
+  @for (post of posts(); track post.id) {
+    <div class="card admin-post-row">
+      <div>
+        <div class="post-row-title">
+          <strong>{{ post.slug }}</strong>
+          <span class="tag">{{ post.status }}</span>
+          <span class="muted">{{ post.publishedAt }}</span>
+        </div>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn-secondary" (click)="edit.emit(post)">
+          {{ i18n.t().adminEdit }}
+        </button>
+        @if (confirmDeleteId() === post.id) {
+          <button
+            type="button"
+            class="btn-danger"
+            data-testid="confirm-delete-btn"
+            (click)="confirmDelete(post)"
+          >
+            Confirm?
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            data-testid="cancel-delete-btn"
+            (click)="cancelDelete()"
+          >
+            Cancel
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn-danger"
+            data-testid="request-delete-btn"
+            (click)="requestDelete(post.id)"
+          >
+            {{ i18n.t().adminDelete }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>

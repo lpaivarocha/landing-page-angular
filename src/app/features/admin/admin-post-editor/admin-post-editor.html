@@ -1,0 +1,103 @@
+<div class="section-bar">
+  <h2>{{ editingPost() ? i18n.t().adminEditPost : i18n.t().adminNewPost }}</h2>
+  @if (editingPost()) {
+    <button type="button" class="btn-secondary" (click)="cancelEdit.emit()">
+      + {{ i18n.t().adminNewPost }}
+    </button>
+  }
+</div>
+
+<form class="admin-form card" (ngSubmit)="submit()">
+  <div class="form-row">
+    <label class="field">
+      <span>Slug</span>
+      <input
+        type="text"
+        name="slug"
+        placeholder="my-ai-post"
+        required
+        [(ngModel)]="postSlug"
+      />
+    </label>
+
+    <label class="field">
+      <span>Status</span>
+      <select name="status" [(ngModel)]="postStatus">
+        <option value="draft">draft</option>
+        <option value="published">published</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Date</span>
+      <input type="date" name="publishedAt" required [(ngModel)]="postPublishedAt" />
+    </label>
+  </div>
+
+  <label class="field">
+    <span>Tags (comma-separated)</span>
+    <input
+      type="text"
+      name="tags"
+      placeholder="AI, Angular, Architecture"
+      [(ngModel)]="postTagsText"
+    />
+  </label>
+
+  <div class="locale-tabs">
+    @for (loc of locales; track loc) {
+      <button
+        type="button"
+        class="tab-btn"
+        [attr.data-testid]="'locale-tab-' + loc"
+        [class.active]="editorLocale() === loc"
+        (click)="selectEditorLocale(loc)"
+      >
+        {{ loc.toUpperCase() }}
+      </button>
+    }
+  </div>
+
+  <label class="field">
+    <span>Title ({{ editorLocale() }})</span>
+    <input
+      type="text"
+      name="postTitle"
+      [(ngModel)]="translations[editorLocale()].title"
+    />
+  </label>
+
+  <label class="field">
+    <span>Summary ({{ editorLocale() }})</span>
+    <input
+      type="text"
+      name="postSummary"
+      [(ngModel)]="translations[editorLocale()].summary"
+    />
+  </label>
+
+  <div class="editor-grid">
+    <label class="field">
+      <span>Markdown ({{ editorLocale() }})</span>
+      <textarea
+        name="postContent"
+        rows="10"
+        [ngModel]="translations[editorLocale()].content"
+        (ngModelChange)="updateCurrentContent($event)"
+      ></textarea>
+    </label>
+
+    <div class="preview-box">
+      <span class="preview-label">Preview</span>
+      <div
+        class="markdown-content"
+        data-testid="markdown-preview"
+        [innerHTML]="previewHtml()"
+      ></div>
+    </div>
+  </div>
+
+  <button type="submit" class="btn-primary" [disabled]="saving()">
+    {{ saving() ? '...' : i18n.t().adminSave }}
+  </button>
+</form>
