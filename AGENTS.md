@@ -1,4 +1,4 @@
-# AGENTS.md — `leandro-rocha-landing-page`
+# AGENTS.md — `landing-page-angular`
 
 Regras locais do repositório seguindo a metodologia **AI-SDLC (Spec-Driven Development)**.
 

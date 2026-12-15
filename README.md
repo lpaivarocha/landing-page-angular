@@ -1,4 +1,4 @@
-# Developer Landing Page (`leandro-rocha-landing-page`)
+# Developer Landing Page (`landing-page-angular`)
 
 Landing page pessoal minimalista (tema dark) construída em **Angular 22** com **API CMS em Node.js 22 + TypeScript + Fastify + `node:sqlite`** (100% tecnologias gratuitas e open-source), suporte a **3 idiomas** (`fr-CA` padrão, `pt-BR` e `en`), posts em **Markdown** sanitizado contra XSS e painel **`/admin` lazy-loaded** para publicar artigos e editar o perfil ("Sobre mim") sem depender de variáveis pessoais no Git.
 

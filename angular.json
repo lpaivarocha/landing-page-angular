@@ -7,7 +7,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "leandro-rocha-landing-page": {
+    "landing-page-angular": {
       "projectType": "application",
       "schematics": {},
       "root": "",
@@ -60,10 +60,10 @@
           },
           "configurations": {
             "production": {
-              "buildTarget": "leandro-rocha-landing-page:build:production"
+              "buildTarget": "landing-page-angular:build:production"
             },
             "development": {
-              "buildTarget": "leandro-rocha-landing-page:build:development"
+              "buildTarget": "landing-page-angular:build:development"
             }
           },
           "defaultConfiguration": "development"

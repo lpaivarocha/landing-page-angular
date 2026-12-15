@@ -1,7 +1,7 @@
 # Project Overview
 
-- **Project Name:** `leandro-rocha-landing-page`
-- **Last Updated:** `2026-12-12`
+- **Project Name:** `landing-page-angular`
+- **Last Updated:** `2026-12-14`
 
 ## Vision & Objective
 Oferecer uma landing page pessoal simples, rápida e minimalista (tema dark) para um desenvolvedor publicar suas descobertas sobre desenvolvimento com IA e apresentar seu perfil profissional (LinkedIn e GitHub), deployada em VPS própria, sem expor informações pessoais no código-fonte público e arquitetada para evoluir facilmente para uma fonte de dados em banco de dados na VPS.

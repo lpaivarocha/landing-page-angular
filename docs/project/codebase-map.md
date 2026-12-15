@@ -2,12 +2,12 @@
 
 > **Regra de Economia de Tokens:** mantenha este arquivo abaixo de **150 linhas**. Atualize apenas quando a estrutura principal, entrypoints ou comandos mudarem.
 
-- **Last Updated:** `2026-12-13`
+- **Last Updated:** `2026-12-14`
 - **Stack:** Angular 22 (Standalone + Signals) + Node.js 22 / TypeScript / Fastify / `node:sqlite` + Vitest 5 + Docker + Caddy (VPS)
 
 ## Directory Layout
 ```text
-leandro-rocha-landing-page/
+landing-page-angular/
 ├── .github/workflows/          # CI: valida prefixo de branch de PR + CI/CD deploy na VPS (app + api)
 ├── .githooks/                  # Hooks locais bloqueando commit/push direto na main
 ├── api/                        # Backend CMS: Fastify + Zod + node:sqlite + auth HttpOnly + Dockerfile
