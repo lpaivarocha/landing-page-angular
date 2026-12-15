@@ -2,7 +2,7 @@
 
 > **Regra de Economia de Tokens:** mantenha este arquivo abaixo de **150 linhas**. Atualize apenas quando a estrutura principal, entrypoints ou comandos mudarem.
 
-- **Last Updated:** `2026-12-14`
+- **Last Updated:** `2026-12-15`
 - **Stack:** Angular 22 (Standalone + Signals) + Node.js 22 / TypeScript / Fastify / `node:sqlite` + Vitest 5 + Docker + Caddy (VPS)
 
 ## Directory Layout
@@ -14,7 +14,7 @@ landing-page-angular/
 │   ├── src/                    # config.ts, app.ts, server.ts, auth/, db/, routes/, schemas/, scripts/
 │   └── test/                   # api.test.ts (testes de integração via fastify.inject())
 ├── deploy/                     # Stack VPS: docker-compose.yml (app+api+caddy), Caddyfile, .env.example, vps-bootstrap.sh
-├── docker/                     # nginx.conf e entrypoint.sh (container frontend)
+├── docker/                     # nginx.conf (container frontend unprivileged na porta 8080)
 ├── docs/
 │   ├── project/                # overview.md, architecture.md, codebase-map.md
 │   ├── adr/                    # ADR-0001..0004 (runtime config, i18n, VPS deploy, Fastify+SQLite CMS)
@@ -40,7 +40,7 @@ landing-page-angular/
 ## Core Modules
 | Module / Path | Responsibility | Key Files |
 | :--- | :--- | :--- |
-| `api/src/` | API CMS (posts Markdown, perfil, auth `scrypt` + cookie `HttpOnly` + rate limit) | `app.ts`, `db/database.ts`, `auth/session.ts`, `routes/*.ts` |
+| `api/src/` | API CMS (posts Markdown, perfil, auth `scrypt` async + cookie `HttpOnly` revogável + Origin check + rate limit) | `app.ts`, `db/database.ts`, `auth/session.ts`, `auth/origin.ts`, `routes/*.ts` |
 | `src/app/core/services/` | i18n (`fr-CA`), perfil (`/api/profile`), auth (`/api/auth/*`) e admin API | `i18n.service.ts`, `runtime-config.service.ts`, `auth.service.ts`, `admin-api.service.ts` |
 | `src/app/core/adapters/` | `ApiContentProvider` (v2 via `/api/posts`) e `StaticJsonContentProvider` (v1) | `api-content.provider.ts`, `static-json-content.provider.ts` |
 | `src/app/core/utils/` | Renderizador puro de Markdown seguro contra XSS | `markdown.util.ts` |

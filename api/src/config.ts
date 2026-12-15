@@ -11,6 +11,8 @@ export interface ApiConfig {
   isProduction: boolean;
   rateLimitMax: number;
   rateLimitWindowMs: number;
+  globalRateLimitMax: number;
+  globalRateLimitWindowMs: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
@@ -42,6 +44,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
 
   const rateLimitMax = Number.parseInt(env.RATE_LIMIT_MAX?.trim() || '5', 10);
   const rateLimitWindowMs = Number.parseInt(env.RATE_LIMIT_WINDOW_MS?.trim() || '60000', 10);
+  const globalRateLimitMax = Number.parseInt(env.GLOBAL_RATE_LIMIT_MAX?.trim() || '120', 10);
+  const globalRateLimitWindowMs = Number.parseInt(
+    env.GLOBAL_RATE_LIMIT_WINDOW_MS?.trim() || '60000',
+    10,
+  );
 
   return {
     port,
@@ -53,6 +60,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     sessionTtlSeconds,
     isProduction: env.NODE_ENV === 'production',
     rateLimitMax: Number.isInteger(rateLimitMax) && rateLimitMax > 0 ? rateLimitMax : 5,
-    rateLimitWindowMs: Number.isInteger(rateLimitWindowMs) && rateLimitWindowMs > 0 ? rateLimitWindowMs : 60000,
+    rateLimitWindowMs:
+      Number.isInteger(rateLimitWindowMs) && rateLimitWindowMs > 0 ? rateLimitWindowMs : 60000,
+    globalRateLimitMax:
+      Number.isInteger(globalRateLimitMax) && globalRateLimitMax > 0 ? globalRateLimitMax : 120,
+    globalRateLimitWindowMs:
+      Number.isInteger(globalRateLimitWindowMs) && globalRateLimitWindowMs > 0
+        ? globalRateLimitWindowMs
+        : 60000,
   };
 }

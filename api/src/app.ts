@@ -5,6 +5,7 @@ import type { ApiConfig } from './config.js';
 import { openDatabase } from './db/database.js';
 import { PostsRepository } from './db/posts.repository.js';
 import { ProfileRepository } from './db/profile.repository.js';
+import { RevokedSessionsRepository } from './db/revoked-sessions.repository.js';
 import { registerPublicRoutes } from './routes/public.routes.js';
 import { registerAuthRoutes } from './routes/auth.routes.js';
 import { registerAdminRoutes } from './routes/admin.routes.js';
@@ -19,15 +20,18 @@ export async function buildApp(config: ApiConfig): Promise<FastifyInstance> {
   const db = openDatabase(config.dbPath);
   const postsRepo = new PostsRepository(db);
   const profileRepo = new ProfileRepository(db);
+  const revokedSessionsRepo = new RevokedSessionsRepository(db);
 
   await app.register(cookie);
   await app.register(rateLimit, {
-    global: false,
+    global: true,
+    max: config.globalRateLimitMax,
+    timeWindow: config.globalRateLimitWindowMs,
   });
 
   registerPublicRoutes(app, { db, postsRepo, profileRepo });
-  registerAuthRoutes(app, config);
-  registerAdminRoutes(app, { config, postsRepo, profileRepo });
+  registerAuthRoutes(app, { config, revokedSessionsRepo });
+  registerAdminRoutes(app, { config, postsRepo, profileRepo, revokedSessionsRepo });
 
   app.addHook('onClose', async () => {
     db.close();

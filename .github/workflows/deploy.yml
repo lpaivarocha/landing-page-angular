@@ -145,7 +145,7 @@ jobs:
         run: |
           set -euo pipefail
           missing=0
-          for var_name in VPS_HOST VPS_USER VPS_SSH_KEY APP_DOMAIN IMAGE_REF API_IMAGE_REF ADMIN_USERNAME ADMIN_PASSWORD_HASH SESSION_SECRET; do
+          for var_name in VPS_HOST VPS_USER VPS_SSH_KEY VPS_SSH_KNOWN_HOSTS APP_DOMAIN IMAGE_REF API_IMAGE_REF ADMIN_USERNAME ADMIN_PASSWORD_HASH SESSION_SECRET; do
             if [[ -z "${!var_name:-}" ]]; then
               echo "::error::Missing required deployment secret/variable: ${var_name}"
               missing=1
@@ -173,14 +173,10 @@ jobs:
           printf '%s\n' "${VPS_SSH_KEY}" | tr -d '\r' > "${HOME}/.ssh/id_deploy"
           chmod 600 "${HOME}/.ssh/id_deploy"
 
-          if [[ -n "${VPS_SSH_KNOWN_HOSTS:-}" ]]; then
-            printf '%s\n' "${VPS_SSH_KNOWN_HOSTS}" | tr -d '\r' > "${HOME}/.ssh/known_hosts"
-          else
-            ssh-keyscan -p "${VPS_PORT}" -H "${VPS_HOST}" > "${HOME}/.ssh/known_hosts"
-          fi
+          printf '%s\n' "${VPS_SSH_KNOWN_HOSTS}" | tr -d '\r' > "${HOME}/.ssh/known_hosts"
 
           if [[ ! -s "${HOME}/.ssh/known_hosts" ]]; then
-            echo "::error::SSH known_hosts is empty; verify VPS_HOST/VPS_PORT or set VPS_SSH_KNOWN_HOSTS."
+            echo "::error::SSH known_hosts is empty; set VPS_SSH_KNOWN_HOSTS."
             exit 1
           fi
           chmod 600 "${HOME}/.ssh/known_hosts"
@@ -256,7 +252,7 @@ jobs:
 
           stack_ready=0
           for _ in $(seq 1 12); do
-            if docker compose exec -T app wget -q -O /dev/null http://127.0.0.1/ && \
+            if docker compose exec -T app wget -q -O /dev/null http://127.0.0.1:8080/ && \
                docker compose exec -T api wget -q -O /dev/null http://127.0.0.1:3000/api/health; then
               stack_ready=1
               break

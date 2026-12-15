@@ -63,6 +63,7 @@ describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
       'VPS_HOST',
       'VPS_USER',
       'VPS_SSH_KEY',
+      'VPS_SSH_KNOWN_HOSTS',
       'APP_DOMAIN',
       'API_IMAGE_REF',
       'ADMIN_USERNAME',
@@ -71,6 +72,18 @@ describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
     ]) {
       assert.match(deployBlock, new RegExp(requiredVar), `Deploy job must reference ${requiredVar}`);
     }
+
+    assert.match(
+      deployBlock,
+      /for var_name in[^\n]*VPS_SSH_KNOWN_HOSTS/,
+      'VPS_SSH_KNOWN_HOSTS must be validated as a required deployment variable',
+    );
+    assert.doesNotMatch(
+      deployBlock,
+      /ssh-keyscan/,
+      'Deploy workflow must not fall back to TOFU ssh-keyscan',
+    );
+    assert.match(deployBlock, /http:\/\/127\.0\.0\.1:8080\//);
 
     assert.match(deployBlock, /tr -d '\\r'/);
     assert.match(deployBlock, /\[\[ ! -s "\$\{HOME\}\/\.ssh\/known_hosts" \]\]/);
@@ -94,6 +107,7 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
 
     const appBlock = extractYamlBlock(compose, /^\s{2}app:\s*$/m);
     assert.match(appBlock, /image:\s*\$\{IMAGE_REF:\?/);
+    assert.match(appBlock, /http:\/\/127\.0\.0\.1:8080\//);
     assert.doesNotMatch(appBlock, /env_file:/, 'app service must not mount API secrets via env_file');
     assert.match(appBlock, /networks:\s*\n\s*-\s*internal/);
     assert.doesNotMatch(appBlock, /^\s+ports:/m, 'app service must not publish host ports');
@@ -124,11 +138,45 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
     assert.match(caddyfile, /^\{\$APP_DOMAIN\}\s*\{/m);
     assert.match(caddyfile, /handle\s+\/api\/\*/);
     assert.match(caddyfile, /reverse_proxy\s+api:3000/);
-    assert.match(caddyfile, /reverse_proxy\s+app:80/);
+    assert.match(caddyfile, /reverse_proxy\s+app:8080/);
     assert.match(caddyfile, /Strict-Transport-Security/);
     assert.match(caddyfile, /X-Content-Type-Options\s+"nosniff"/);
     assert.match(caddyfile, /X-Frame-Options\s+"DENY"/);
     assert.match(caddyfile, /Referrer-Policy/);
+    assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*default-src 'self'[^"]*"/);
+    assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*script-src 'self'[^"]*"/);
+    assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*object-src 'none'[^"]*"/);
+    assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*frame-ancestors 'none'[^"]*"/);
+    assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*base-uri 'self'[^"]*"/);
+    assert.match(caddyfile, /Permissions-Policy/);
+
+    const angularConfig = JSON.parse(readProjectFile('angular.json'));
+    const prodStylesOpt =
+      angularConfig?.projects?.['landing-page-angular']?.architect?.build?.configurations
+        ?.production?.optimization?.styles;
+    assert.equal(
+      prodStylesOpt?.inlineCritical,
+      false,
+      'Production build must disable inlineCritical CSS so Beasties does not inject inline <script> blocked by CSP script-src self',
+    );
+  });
+
+  it('AC-06: hardens frontend Dockerfile with nginx-unprivileged on port 8080 without jq or legacy entrypoint.sh', () => {
+    const dockerfile = readProjectFile('Dockerfile');
+    const nginxConf = readProjectFile('docker/nginx.conf');
+
+    assert.match(dockerfile, /FROM\s+nginxinc\/nginx-unprivileged:1\.27-alpine/);
+    assert.match(dockerfile, /EXPOSE\s+8080/);
+    assert.doesNotMatch(dockerfile, /\bjq\b/, 'Frontend Dockerfile must not install jq');
+    assert.doesNotMatch(dockerfile, /entrypoint\.sh/, 'Frontend Dockerfile must not use legacy entrypoint.sh');
+    assert.equal(
+      existsSync(resolve(ROOT, 'docker/entrypoint.sh')),
+      false,
+      'Legacy docker/entrypoint.sh must be removed',
+    );
+
+    assert.match(nginxConf, /listen\s+8080;/);
+    assert.doesNotMatch(nginxConf, /\/config\.json/, 'nginx.conf must not keep legacy /config.json route');
   });
 });
 

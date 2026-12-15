@@ -1,12 +1,14 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ApiConfig } from '../config.js';
+import type { RevokedSessionsRepository } from '../db/revoked-sessions.repository.js';
 
 export const SESSION_COOKIE_NAME = 'cms_session';
 
 export interface SessionPayload {
   sub: string;
   exp: number;
+  jti: string;
 }
 
 function sign(data: string, secret: string): string {
@@ -22,6 +24,7 @@ export function createSessionToken(
   const payload: SessionPayload = {
     sub: username,
     exp: Math.floor(nowMs / 1000) + ttlSeconds,
+    jti: randomUUID(),
   };
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const signature = sign(encoded, secret);
@@ -54,7 +57,13 @@ export function verifySessionToken(
 
   try {
     const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as SessionPayload;
-    if (!parsed || typeof parsed.sub !== 'string' || typeof parsed.exp !== 'number') {
+    if (
+      !parsed ||
+      typeof parsed.sub !== 'string' ||
+      typeof parsed.exp !== 'number' ||
+      typeof parsed.jti !== 'string' ||
+      parsed.jti.length === 0
+    ) {
       return null;
     }
     if (parsed.exp <= Math.floor(nowMs / 1000)) {
@@ -76,11 +85,29 @@ export function getSessionCookieOptions(config: ApiConfig) {
   };
 }
 
-export function buildRequireAuth(config: ApiConfig) {
+export function authenticateSession(
+  request: FastifyRequest,
+  config: ApiConfig,
+  revokedSessionsRepo: RevokedSessionsRepository,
+): SessionPayload | null {
+  const token = request.cookies[SESSION_COOKIE_NAME];
+  const session = verifySessionToken(token, config.sessionSecret);
+  if (
+    !session ||
+    session.sub !== config.adminUsername ||
+    revokedSessionsRepo.isRevoked(session.jti)
+  ) {
+    return null;
+  }
+  return session;
+}
+
+export function buildRequireAuth(
+  config: ApiConfig,
+  revokedSessionsRepo: RevokedSessionsRepository,
+) {
   return async function requireAuth(request: FastifyRequest, reply: FastifyReply): Promise<void> {
-    const token = request.cookies[SESSION_COOKIE_NAME];
-    const session = verifySessionToken(token, config.sessionSecret);
-    if (!session || session.sub !== config.adminUsername) {
+    if (!authenticateSession(request, config, revokedSessionsRepo)) {
       return reply.code(401).send({ error: 'Unauthorized' });
     }
   };

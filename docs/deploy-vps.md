@@ -46,7 +46,7 @@ O que o script faz (de forma idempotente):
 3. Cria o usuário de menor privilégio **`deploy`** no grupo `docker` e o diretório `/opt/landing-page` (`chmod 750`).
 4. Registra a chave pública do GitHub Actions em `/home/deploy/.ssh/authorized_keys` (`chmod 600`).
 
-*(Opcional, recomendado)* Capture a assinatura SSH da VPS para fixar o `VPS_SSH_KNOWN_HOSTS`:
+*(Obrigatório)* Capture a assinatura SSH da VPS para cadastrar em `VPS_SSH_KNOWN_HOSTS`:
 
 ```bash
 ssh-keyscan -p 22 -H <IP_DA_VPS>
@@ -64,6 +64,7 @@ Cadastre os **Secrets** obrigatórios no ambiente `production`:
 | `VPS_HOST` | `203.0.113.10` (IP ou hostname da VPS) |
 | `VPS_USER` | `deploy` |
 | `VPS_SSH_KEY` | Conteúdo completo da chave privada `~/.ssh/landing_page_deploy_ed25519` |
+| `VPS_SSH_KNOWN_HOSTS` | Saída do `ssh-keyscan -p 22 -H <IP_DA_VPS>` para pinning estrito de host key |
 | `APP_DOMAIN` | `example.com` (domínio raiz sem `https://` e sem `www.`) |
 | `ADMIN_USERNAME` | Nome de usuário para login em `/admin/login` |
 | `ADMIN_PASSWORD_HASH` | Hash `scrypt` gerado localmente com `npm --prefix api run hash-password` |
@@ -73,7 +74,6 @@ Cadastre os **Secrets** obrigatórios no ambiente `production`:
 
 **Opcionais** (em Secrets ou Variables do ambiente `production`):
 - `VPS_PORT`: porta SSH customizada (padrão: `22`).
-- `VPS_SSH_KNOWN_HOSTS`: saída do `ssh-keyscan` para pinning estrito de host key.
 
 ---
 

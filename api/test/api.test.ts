@@ -6,8 +6,10 @@ import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { loadConfig, type ApiConfig } from '../src/config.js';
-import { hashPassword } from '../src/auth/password.js';
-import { SESSION_COOKIE_NAME } from '../src/auth/session.js';
+import { hashPassword, verifyPassword } from '../src/auth/password.js';
+import { SESSION_COOKIE_NAME, verifySessionToken } from '../src/auth/session.js';
+import { DatabaseSync } from 'node:sqlite';
+import { openDatabase } from '../src/db/database.js';
 
 function createTestConfig(overrides: Partial<ApiConfig> = {}): ApiConfig {
   return {
@@ -21,6 +23,8 @@ function createTestConfig(overrides: Partial<ApiConfig> = {}): ApiConfig {
     isProduction: false,
     rateLimitMax: 5,
     rateLimitWindowMs: 60000,
+    globalRateLimitMax: 120,
+    globalRateLimitWindowMs: 60000,
     ...overrides,
   };
 }
@@ -385,5 +389,209 @@ describe('CMS API Integration Tests (AC-01 to AC-05)', () => {
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }
+  });
+
+  it('AC-02: verifyPassword is asynchronous (returns a Promise) and validates hashes accurately', async () => {
+    const hash = hashPassword('AsyncScryptPass!2026');
+    const pendingValid = verifyPassword('AsyncScryptPass!2026', hash);
+    assert.equal(
+      typeof (pendingValid as unknown as Promise<boolean>)?.then,
+      'function',
+      'verifyPassword must return a Promise (non-blocking scrypt)',
+    );
+    assert.equal(await pendingValid, true);
+    assert.equal(await verifyPassword('WrongPass!2026', hash), false);
+  });
+
+  it('AC-03: enforces configurable global rate limit on public routes returning 429', async () => {
+    const limitedApp = await buildApp(
+      createTestConfig({
+        globalRateLimitMax: 2,
+        globalRateLimitWindowMs: 60000,
+      } as Partial<ApiConfig>),
+    );
+    try {
+      const r1 = await limitedApp.inject({ method: 'GET', url: '/api/posts' });
+      const r2 = await limitedApp.inject({ method: 'GET', url: '/api/posts' });
+      const r3 = await limitedApp.inject({ method: 'GET', url: '/api/posts' });
+      assert.equal(r1.statusCode, 200);
+      assert.equal(r2.statusCode, 200);
+      assert.equal(r3.statusCode, 429);
+    } finally {
+      await limitedApp.close();
+    }
+  });
+
+  it('AC-04: includes jti in session token, revokes session server-side on logout, and versions SQLite migrations via PRAGMA user_version', async () => {
+    const cookie = await loginAsAdmin();
+    const rawToken = cookie.slice(`${SESSION_COOKIE_NAME}=`.length);
+    const payload = verifySessionToken(
+      rawToken,
+      'a-very-long-test-session-secret-key-32-chars-min',
+    ) as { sub: string; exp: number; jti?: string } | null;
+    assert.ok(payload?.jti && payload.jti.length >= 16, 'Session payload must include a non-empty jti');
+
+    // Logout revokes the token server-side
+    const logoutRes = await app.inject({
+      method: 'POST',
+      url: '/api/auth/logout',
+      headers: { cookie },
+    });
+    assert.equal(logoutRes.statusCode, 200);
+
+    // Replaying the revoked cookie must fail with 401
+    const replayMe = await app.inject({
+      method: 'GET',
+      url: '/api/auth/me',
+      headers: { cookie },
+    });
+    assert.equal(replayMe.statusCode, 401);
+
+    const replayAdmin = await app.inject({
+      method: 'GET',
+      url: '/api/admin/posts',
+      headers: { cookie },
+    });
+    assert.equal(replayAdmin.statusCode, 401);
+
+    // Verify PRAGMA user_version idempotent upgrade on an existing v0 database
+    const tempDir = mkdtempSync(join(tmpdir(), 'cms-migration-test-'));
+    const dbFile = join(tempDir, 'legacy.sqlite');
+    try {
+      const legacyDb = new DatabaseSync(dbFile);
+      legacyDb.exec(`
+        CREATE TABLE posts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          slug TEXT NOT NULL UNIQUE,
+          status TEXT NOT NULL CHECK (status IN ('draft', 'published')),
+          published_at TEXT NOT NULL,
+          tags_json TEXT NOT NULL DEFAULT '[]',
+          translations_json TEXT NOT NULL DEFAULT '{}',
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+      `);
+      legacyDb.close();
+
+      const upgraded = openDatabase(dbFile);
+      const versionRow = upgraded.prepare('PRAGMA user_version').get() as { user_version: number };
+      assert.equal(versionRow.user_version, 2);
+      upgraded.close();
+
+      // Re-opening must be idempotent
+      const reopened = openDatabase(dbFile);
+      const versionRow2 = reopened.prepare('PRAGMA user_version').get() as { user_version: number };
+      assert.equal(versionRow2.user_version, 2);
+      reopened.close();
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
+  it('AC-05: rejects cross-origin mutating requests with 403 and allows same-origin', async () => {
+    const cookie = await loginAsAdmin();
+
+    // Cross-origin POST /api/admin/posts must be rejected with 403
+    const crossPost = await app.inject({
+      method: 'POST',
+      url: '/api/admin/posts',
+      headers: {
+        cookie,
+        host: 'example.com',
+        origin: 'https://evil.example.net',
+      },
+      payload: {
+        slug: 'csrf-attempt',
+        status: 'draft',
+        publishedAt: '2026-12-15',
+        tags: [],
+        translations: {
+          en: { title: 'Evil', summary: 'Evil', content: 'Evil' },
+        },
+      },
+    });
+    assert.equal(crossPost.statusCode, 403);
+
+    // Cross-origin POST /api/auth/logout must be rejected with 403
+    const crossLogout = await app.inject({
+      method: 'POST',
+      url: '/api/auth/logout',
+      headers: {
+        cookie,
+        host: 'example.com',
+        origin: 'https://evil.example.net',
+      },
+    });
+    assert.equal(crossLogout.statusCode, 403);
+
+    // Cross-origin DELETE /api/admin/posts/1 must be rejected with 403
+    const crossDelete = await app.inject({
+      method: 'DELETE',
+      url: '/api/admin/posts/1',
+      headers: {
+        cookie,
+        host: 'example.com',
+        origin: 'https://evil.example.net',
+      },
+    });
+    assert.equal(crossDelete.statusCode, 403);
+
+    // Explicit empty or null Origin must be rejected with 403
+    const emptyOrigin = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/profile',
+      headers: { cookie, host: 'example.com', origin: '' },
+      payload: { displayName: 'X', role: {}, bio: {}, socialLinks: {} },
+    });
+    assert.equal(emptyOrigin.statusCode, 403);
+
+    const nullOrigin = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/profile',
+      headers: { cookie, host: 'example.com', origin: 'null' },
+      payload: { displayName: 'X', role: {}, bio: {}, socialLinks: {} },
+    });
+    assert.equal(nullOrigin.statusCode, 403);
+
+    // Untrusted client cannot spoof X-Forwarded-Host to bypass Origin check
+    const spoofedForwarded = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/profile',
+      remoteAddress: '203.0.113.50',
+      headers: {
+        cookie,
+        host: 'example.com',
+        'x-forwarded-host': 'evil.example.net',
+        origin: 'https://evil.example.net',
+      },
+      payload: { displayName: 'X', role: {}, bio: {}, socialLinks: {} },
+    });
+    assert.equal(spoofedForwarded.statusCode, 403);
+
+    // Safe GET on /api/admin/posts is not blocked by Origin hook
+    const getAdmin = await app.inject({
+      method: 'GET',
+      url: '/api/admin/posts',
+      headers: { cookie, host: 'example.com', origin: 'https://evil.example.net' },
+    });
+    assert.equal(getAdmin.statusCode, 200);
+
+    // Same-origin PUT /api/admin/profile (including default port :443) must succeed
+    const sameOriginProfile = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/profile',
+      headers: {
+        cookie,
+        host: 'example.com:443',
+        origin: 'https://example.com',
+      },
+      payload: {
+        displayName: 'Same Origin Dev',
+        role: {},
+        bio: {},
+        socialLinks: {},
+      },
+    });
+    assert.equal(sameOriginProfile.statusCode, 200);
   });
 });
