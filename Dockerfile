@@ -11,7 +11,7 @@ FROM nginx:1.27-alpine AS runtime
 RUN apk add --no-cache jq
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist/leandro-rocha-landing-page/browser /usr/share/nginx/html
+COPY --from=build /app/dist/landing-page-angular/browser /usr/share/nginx/html
 RUN rm -f /usr/share/nginx/html/config.json
 COPY docker/entrypoint.sh /entrypoint.sh
 RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
