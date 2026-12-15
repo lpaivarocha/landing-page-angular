@@ -35,7 +35,7 @@ describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
     assert.match(verifyBlock, /npm --prefix api test/);
     assert.match(verifyBlock, /npm --prefix api run build/);
     assert.match(verifyBlock, /npm test -- --watch=false/);
-    assert.match(verifyBlock, /node --test scripts\/generate-config\.spec\.mjs/);
+    assert.doesNotMatch(verifyBlock, /generate-config\.spec\.mjs/);
     assert.match(verifyBlock, /node --test scripts\/deploy-config\.spec\.mjs/);
     assert.match(verifyBlock, /npm run build/);
 
@@ -93,9 +93,10 @@ describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
     assert.match(deployBlock, /trap on_exit EXIT/);
     assert.match(deployBlock, /docker compose pull/);
     assert.match(deployBlock, /docker compose up -d --remove-orphans/);
-    assert.match(deployBlock, /caddy reload --config \/etc\/caddy\/Caddyfile/);
+    assert.match(deployBlock, /docker compose up -d --force-recreate --no-deps caddy/);
     assert.match(deployBlock, /docker image prune -f/);
     assert.match(deployBlock, /https:\/\/\$\{APP_DOMAIN\}\/api\/health.*grep -q '"status":"ok"'/);
+    assert.match(deployBlock, /curl -fsS --max-time 10 -o \/dev\/null "https:\/\/\$\{APP_DOMAIN\}\/"/);
   });
 });
 
@@ -177,6 +178,23 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
 
     assert.match(nginxConf, /listen\s+8080;/);
     assert.doesNotMatch(nginxConf, /\/config\.json/, 'nginx.conf must not keep legacy /config.json route');
+  });
+
+  it('AC-04: removes legacy v1 static config/content artifacts and orphan scripts', () => {
+    const removedPaths = [
+      'scripts/generate-config.mjs',
+      'scripts/generate-config.spec.mjs',
+      'public/config.example.json',
+      'public/content/posts.json',
+      'src/app/core/adapters/static-json-content.provider.ts',
+      'src/app/core/adapters/static-json-content.provider.spec.ts',
+    ];
+    for (const rel of removedPaths) {
+      assert.equal(existsSync(resolve(ROOT, rel)), false, `Legacy v1 artifact must be removed: ${rel}`);
+    }
+
+    const pkg = JSON.parse(readProjectFile('package.json'));
+    assert.equal(pkg?.scripts?.['config:generate'], undefined, 'package.json must not keep config:generate script');
   });
 });
 

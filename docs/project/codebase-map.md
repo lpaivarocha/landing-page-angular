@@ -19,8 +19,8 @@ landing-page-angular/
 │   ├── project/                # overview.md, architecture.md, codebase-map.md
 │   ├── adr/                    # ADR-0001..0004 (runtime config, i18n, VPS deploy, Fastify+SQLite CMS)
 │   └── deploy-vps.md           # Guia passo a passo de bootstrap da VPS e GitHub Environment
-├── public/                     # Assets públicos e config.example.json
-├── scripts/                    # generate-config.mjs + generate-config.spec.mjs + deploy-config.spec.mjs
+├── public/                     # Assets públicos
+├── scripts/                    # deploy-config.spec.mjs (testes de contrato de deploy/segurança)
 ├── src/
 │   ├── styles.css              # Design system minimalista dark + Markdown + Admin UI
 │   └── app/
@@ -42,10 +42,10 @@ landing-page-angular/
 | :--- | :--- | :--- |
 | `api/src/` | API CMS (posts Markdown, perfil, auth `scrypt` async + cookie `HttpOnly` revogável + Origin check + rate limit) | `app.ts`, `db/database.ts`, `auth/session.ts`, `auth/origin.ts`, `routes/*.ts` |
 | `src/app/core/services/` | i18n (`fr-CA`), perfil (`/api/profile`), auth (`/api/auth/*`) e admin API | `i18n.service.ts`, `runtime-config.service.ts`, `auth.service.ts`, `admin-api.service.ts` |
-| `src/app/core/adapters/` | `ApiContentProvider` (v2 via `/api/posts`) e `StaticJsonContentProvider` (v1) | `api-content.provider.ts`, `static-json-content.provider.ts` |
+| `src/app/core/adapters/` | `ApiContentProvider` (via `/api/posts`) | `api-content.provider.ts` |
 | `src/app/core/utils/` | Renderizador puro de Markdown seguro contra XSS | `markdown.util.ts` |
 | `src/app/features/posts/` | Listagem desc + detalhe renderizando Markdown seguro | `post-list.ts`, `post-detail.ts` |
-| `src/app/features/admin/` | Login e Dashboard (CRUD posts 3 idiomas + preview Markdown + Perfil) | `admin.routes.ts`, `admin-login.ts`, `admin-dashboard.ts` |
+| `src/app/features/admin/` | Login e Dashboard modular (`OnPush`: editor Markdown, lista com confirmação, perfil) | `admin.routes.ts`, `admin-login/`, `admin-dashboard/`, `admin-post-editor/`, `admin-post-list/`, `admin-profile-form/` |
 
 ## Fast Commands (Token-Friendly)
 *(No Windows PowerShell, usar `npm.cmd` / `npx.cmd` devido à ExecutionPolicy de `.ps1`.)*
@@ -54,7 +54,7 @@ landing-page-angular/
 - **Hash Admin Password:** `npm.cmd --prefix api run hash-password`
 - **API Tests & Build:** `npm.cmd --prefix api test` e `npm.cmd --prefix api run build`
 - **Angular Tests & Build:** `npm.cmd test -- --watch=false` e `npm.cmd run build`
-- **Contract Tests:** `node --test scripts/deploy-config.spec.mjs` e `node --test scripts/generate-config.spec.mjs`
+- **Contract Tests:** `node --test scripts/deploy-config.spec.mjs`
 
 ## Known Hotspots / Gotchas
 - **Privacidade:** nunca commitar `.env`, `*.sqlite` nem dados pessoais reais.

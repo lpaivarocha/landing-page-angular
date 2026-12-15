@@ -45,9 +45,6 @@ jobs:
       - name: Run Angular unit tests
         run: npm test -- --watch=false
 
-      - name: Run runtime config tests
-        run: node --test scripts/generate-config.spec.mjs
-
       - name: Run deploy contract tests
         run: node --test scripts/deploy-config.spec.mjs
 
@@ -265,7 +262,7 @@ jobs:
             exit 1
           fi
 
-          docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+          docker compose up -d --force-recreate --no-deps caddy
           docker image prune -f >/dev/null
           REMOTE_SCRIPT
 
@@ -274,7 +271,8 @@ jobs:
           set -euo pipefail
           https_ready=0
           for _ in $(seq 1 18); do
-            if curl -fsS --max-time 10 "https://${APP_DOMAIN}/api/health" | grep -q '"status":"ok"'; then
+            if curl -fsS --max-time 10 "https://${APP_DOMAIN}/api/health" | grep -q '"status":"ok"' && \
+               curl -fsS --max-time 10 -o /dev/null "https://${APP_DOMAIN}/"; then
               https_ready=1
               break
             fi

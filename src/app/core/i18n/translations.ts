@@ -41,6 +41,8 @@ export interface UiTranslations {
   adminDelete: string;
   adminSaved: string;
   adminSaveError: string;
+  adminSlugConflict: string;
+  adminValidationError: string;
 }
 
 export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
@@ -87,6 +89,8 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminDelete: 'Supprimer',
     adminSaved: 'Enregistré avec succès.',
     adminSaveError: 'Erreur lors de l’enregistrement. Vérifiez les champs.',
+    adminSlugConflict: 'Ce slug existe déjà. Choisissez un autre slug.',
+    adminValidationError: 'Données invalides.',
   },
   'pt-BR': {
     navAriaLabel: 'Navegação principal',
@@ -131,6 +135,8 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminDelete: 'Excluir',
     adminSaved: 'Salvo com sucesso.',
     adminSaveError: 'Erro ao salvar. Verifique os campos preenchidos.',
+    adminSlugConflict: 'Este slug já existe. Escolha outro slug.',
+    adminValidationError: 'Dados inválidos.',
   },
   en: {
     navAriaLabel: 'Main navigation',
@@ -175,5 +181,7 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminDelete: 'Delete',
     adminSaved: 'Saved successfully.',
     adminSaveError: 'Failed to save. Check the form fields.',
+    adminSlugConflict: 'This slug already exists. Choose a different slug.',
+    adminValidationError: 'Invalid input.',
   },
 };

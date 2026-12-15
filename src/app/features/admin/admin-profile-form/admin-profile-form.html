@@ -1,0 +1,45 @@
+<form class="admin-form card" data-testid="admin-profile-form" (ngSubmit)="submit()">
+  <label class="field">
+    <span>Display Name</span>
+    <input type="text" name="displayName" [(ngModel)]="displayName" />
+  </label>
+
+  <div class="form-row">
+    <label class="field">
+      <span>LinkedIn URL</span>
+      <input
+        type="url"
+        name="linkedin"
+        placeholder="https://www.linkedin.com/in/..."
+        [(ngModel)]="linkedin"
+      />
+    </label>
+    <label class="field">
+      <span>GitHub URL</span>
+      <input
+        type="url"
+        name="github"
+        placeholder="https://github.com/..."
+        [(ngModel)]="github"
+      />
+    </label>
+  </div>
+
+  @for (loc of locales; track loc) {
+    <div class="locale-profile-group">
+      <h3>{{ loc.toUpperCase() }}</h3>
+      <label class="field">
+        <span>Role ({{ loc }})</span>
+        <input type="text" [name]="'role-' + loc" [(ngModel)]="role[loc]" />
+      </label>
+      <label class="field">
+        <span>Bio ({{ loc }})</span>
+        <textarea rows="3" [name]="'bio-' + loc" [(ngModel)]="bio[loc]"></textarea>
+      </label>
+    </div>
+  }
+
+  <button type="submit" class="btn-primary" [disabled]="saving()">
+    {{ saving() ? '...' : i18n.t().adminSave }}
+  </button>
+</form>
