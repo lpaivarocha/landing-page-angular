@@ -7,15 +7,11 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27-alpine AS runtime
-RUN apk add --no-cache jq
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/landing-page-angular/browser /usr/share/nginx/html
 RUN rm -f /usr/share/nginx/html/config.json
-COPY docker/entrypoint.sh /entrypoint.sh
-RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 
-EXPOSE 80
-ENTRYPOINT ["/entrypoint.sh"]
+EXPOSE 8080
 CMD ["nginx", "-g", "daemon off;"]

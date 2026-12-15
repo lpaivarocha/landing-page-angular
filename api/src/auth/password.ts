@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scrypt, scryptSync, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 
 const KEY_LENGTH = 64;
 const SCRYPT_N = 16384;
@@ -52,7 +52,27 @@ export function isValidPasswordHashFormat(storedHash: string): boolean {
   );
 }
 
-export function verifyPassword(plainPassword: string, storedHash: string): boolean {
+function scryptAsync(
+  password: string,
+  salt: string,
+  keylen: number,
+  options: ScryptOptions,
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    scrypt(password, salt, keylen, options, (err, derivedKey) => {
+      if (err) {
+        reject(err);
+        return;
+      }
+      resolve(derivedKey);
+    });
+  });
+}
+
+export async function verifyPassword(
+  plainPassword: string,
+  storedHash: string,
+): Promise<boolean> {
   if (!isValidPasswordHashFormat(storedHash)) {
     return false;
   }
@@ -65,7 +85,7 @@ export function verifyPassword(plainPassword: string, storedHash: string): boole
   const expectedBuf = Buffer.from(parts[5], 'hex');
 
   try {
-    const derived = scryptSync(plainPassword, salt, expectedBuf.length, { N: n, r, p });
+    const derived = await scryptAsync(plainPassword, salt, expectedBuf.length, { N: n, r, p });
     return derived.length === expectedBuf.length && timingSafeEqual(derived, expectedBuf);
   } catch {
     return false;

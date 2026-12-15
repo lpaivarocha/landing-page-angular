@@ -1,8 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import type { ApiConfig } from '../config.js';
 import { buildRequireAuth } from '../auth/session.js';
+import { requireSameOrigin } from '../auth/origin.js';
 import { PostsRepository, SlugConflictError } from '../db/posts.repository.js';
 import type { ProfileRepository } from '../db/profile.repository.js';
+import type { RevokedSessionsRepository } from '../db/revoked-sessions.repository.js';
 import { postUpsertSchema, profileUpdateSchema } from '../schemas/cms.schemas.js';
 
 function parseId(raw: string): number | null {
@@ -19,11 +21,13 @@ export function registerAdminRoutes(
     config: ApiConfig;
     postsRepo: PostsRepository;
     profileRepo: ProfileRepository;
+    revokedSessionsRepo: RevokedSessionsRepository;
   },
 ): void {
-  const requireAuth = buildRequireAuth(deps.config);
+  const requireAuth = buildRequireAuth(deps.config, deps.revokedSessionsRepo);
 
   app.register(async function adminScope(scoped) {
+    scoped.addHook('preHandler', requireSameOrigin);
     scoped.addHook('preHandler', requireAuth);
 
     scoped.get('/api/admin/posts', async () => {
