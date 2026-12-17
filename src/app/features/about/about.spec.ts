@@ -14,7 +14,7 @@ describe('AboutComponent (AC-05, AC-06)', () => {
       displayName: 'Dev Example',
       avatarUrl: 'https://github.com/example.png',
       role: { 'fr-CA': 'Developpeur IA' },
-      bio: { 'fr-CA': 'Bio test' },
+      bio: { 'fr-CA': 'Paragraphe 1 **gras**\n\n- Item A\n- Item B' },
       socialLinks: {
         linkedin: 'https://www.linkedin.com/in/example',
         github: 'https://github.com/example',
@@ -28,6 +28,10 @@ describe('AboutComponent (AC-05, AC-06)', () => {
 
     const fixture = TestBed.createComponent(AboutComponent);
     fixture.detectChanges();
+
+    const bioEl = fixture.nativeElement.querySelector('[data-testid="about-bio"]') as HTMLElement;
+    expect(bioEl.querySelector('strong')?.textContent).toBe('gras');
+    expect(bioEl.querySelectorAll('ul li').length).toBe(2);
 
     const avatar = fixture.nativeElement.querySelector(
       '[data-testid="about-avatar"]',

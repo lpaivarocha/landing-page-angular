@@ -24,9 +24,11 @@
     </div>
   </header>
 
-  <section class="card bio-card">
-    <p>{{ bio() }}</p>
-  </section>
+  <section
+    class="card bio-card markdown-content"
+    data-testid="about-bio"
+    [innerHTML]="bioHtml()"
+  ></section>
 
   <section class="links-section">
     <h2>{{ i18n.t().aboutLinksHeading }}</h2>

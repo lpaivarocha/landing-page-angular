@@ -1,5 +1,4 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { I18nService } from '../../../core/services/i18n.service';
 import { RuntimeConfigService } from '../../../core/services/runtime-config.service';
@@ -10,19 +9,18 @@ import { SupportedLocale } from '../../../core/models/locale.model';
 export interface LocaleOption {
   locale: SupportedLocale;
   label: string;
-  flag: 'br' | 'fr' | 'ca';
 }
 
 const LOCALE_OPTIONS: readonly LocaleOption[] = [
-  { locale: 'pt-BR', label: 'Português', flag: 'br' },
-  { locale: 'fr-CA', label: 'Français', flag: 'fr' },
-  { locale: 'en', label: 'English', flag: 'ca' },
+  { locale: 'pt-BR', label: 'PT' },
+  { locale: 'fr-CA', label: 'FR' },
+  { locale: 'en', label: 'EN' },
 ];
 
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, NgTemplateOutlet],
+  imports: [RouterLink, RouterLinkActive],
   templateUrl: './header.html',
   styleUrl: './header.css',
   host: {

@@ -18,7 +18,7 @@ describe('HeaderComponent (AC-01, AC-02, AC-07)', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('opens language dropdown with Português, Français, English and flags, and updates locale', async () => {
+  it('opens language dropdown with globe icon and PT, FR, EN options, and updates locale', async () => {
     const authState = signal(false);
 
     await TestBed.configureTestingModule({
@@ -37,7 +37,8 @@ describe('HeaderComponent (AC-01, AC-02, AC-07)', () => {
       '[data-testid="locale-trigger"]',
     ) as HTMLButtonElement;
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(trigger.textContent?.trim()).toBe('Français');
+    expect(trigger.textContent?.trim()).toBe('FR');
+    expect(trigger.querySelector('svg.globe-icon')).not.toBeNull();
 
     trigger.click();
     fixture.detectChanges();
@@ -46,20 +47,15 @@ describe('HeaderComponent (AC-01, AC-02, AC-07)', () => {
     const options = Array.from(
       fixture.nativeElement.querySelectorAll('.locale-option'),
     ) as HTMLButtonElement[];
-    expect(options.map((opt) => opt.textContent?.trim())).toEqual([
-      'Português',
-      'Français',
-      'English',
-    ]);
-    expect(options.every((opt) => opt.querySelector('svg.flag-icon') !== null)).toBe(true);
+    expect(options.map((opt) => opt.textContent?.trim())).toEqual(['PT', 'FR', 'EN']);
     expect(options[1].getAttribute('aria-current')).toBe('true');
 
-    // Select Português
+    // Select PT
     options[0].click();
     fixture.detectChanges();
 
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(trigger.textContent?.trim()).toBe('Português');
+    expect(trigger.textContent?.trim()).toBe('PT');
     expect(fixture.nativeElement.textContent).toContain('Sobre mim');
     expect(fixture.nativeElement.querySelector('nav')?.getAttribute('aria-label')).toBe(
       'Navegação principal',
