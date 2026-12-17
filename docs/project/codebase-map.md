@@ -25,7 +25,7 @@ landing-page-angular/
 │   ├── styles.css              # Design system minimalista dark/light (system default) + Markdown + Admin UI
 │   └── app/
 │       ├── core/               # models/, ports/, i18n/, utils/ (markdown), guards/, services/, adapters/
-│       ├── shared/components/  # header/ (nav + Admin condicional, tema icon-only, dropdown idiomas com bandeiras SVG)
+│       ├── shared/components/  # header/ (nav + Admin condicional, tema icon-only, seletor globo PT/FR/EN)
 │       └── features/           # posts/, about/, admin/ (lazy-loaded), not-found/
 ├── proxy.conf.json             # Proxy local Angular (/api/* -> http://localhost:3000)
 └── Dockerfile                  # Multi-stage Node 22 -> Nginx Alpine
@@ -58,6 +58,6 @@ landing-page-angular/
 
 ## Known Hotspots / Gotchas
 - **Privacidade:** nunca commitar `.env`, `*.sqlite` nem dados pessoais reais.
-- **Idioma padrão:** `fr-CA` (`DEFAULT_LOCALE`).
+- **Idioma padrão:** detectado pelo navegador (`PT`/`FR`/`EN`), com fallback `en` (`DEFAULT_LOCALE`).
 - **Git Hooks:** em novos clones, rodar `git config core.hooksPath .githooks`.
 - **Line Endings:** `.gitattributes` força `LF` em `.githooks/*` e `*.sh`.

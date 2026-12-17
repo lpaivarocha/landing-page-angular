@@ -81,6 +81,12 @@ describe('AdminDashboardComponent (AC-07)', () => {
     editBtn.click();
     fixture.detectChanges();
 
+    const frTabBtn = fixture.nativeElement.querySelector(
+      '[data-testid="locale-tab-fr-CA"]',
+    ) as HTMLButtonElement;
+    frTabBtn.click();
+    fixture.detectChanges();
+
     const previewEl = fixture.nativeElement.querySelector('[data-testid="markdown-preview"]');
     expect(previewEl.querySelector('h2')?.textContent).toBe('Preview FR');
 
@@ -97,9 +103,6 @@ describe('AdminDashboardComponent (AC-07)', () => {
     fixture.detectChanges();
     expect(previewEl.querySelector('h2')?.textContent).toBe('Preview PT');
 
-    const frTabBtn = fixture.nativeElement.querySelector(
-      '[data-testid="locale-tab-fr-CA"]',
-    ) as HTMLButtonElement;
     frTabBtn.click();
     fixture.detectChanges();
     await fixture.whenStable();

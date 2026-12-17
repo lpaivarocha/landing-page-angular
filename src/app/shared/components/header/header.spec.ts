@@ -18,7 +18,7 @@ describe('HeaderComponent (AC-01, AC-02, AC-07)', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('opens language dropdown with Português, Français, English and flags, and updates locale', async () => {
+  it('switches language via pill buttons (PT, FR, EN) with globe icon and updates aria-pressed and nav labels', async () => {
     const authState = signal(false);
 
     await TestBed.configureTestingModule({
@@ -33,82 +33,23 @@ describe('HeaderComponent (AC-01, AC-02, AC-07)', () => {
     const fixture = TestBed.createComponent(HeaderComponent);
     fixture.detectChanges();
 
-    const trigger = fixture.nativeElement.querySelector(
-      '[data-testid="locale-trigger"]',
-    ) as HTMLButtonElement;
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(trigger.textContent?.trim()).toBe('Français');
+    expect(fixture.nativeElement.querySelector('svg.globe-icon')).not.toBeNull();
 
-    trigger.click();
-    fixture.detectChanges();
-
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    const options = Array.from(
-      fixture.nativeElement.querySelectorAll('.locale-option'),
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('.locale-btn'),
     ) as HTMLButtonElement[];
-    expect(options.map((opt) => opt.textContent?.trim())).toEqual([
-      'Português',
-      'Français',
-      'English',
-    ]);
-    expect(options.every((opt) => opt.querySelector('svg.flag-icon') !== null)).toBe(true);
-    expect(options[1].getAttribute('aria-current')).toBe('true');
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['PT', 'FR', 'EN']);
+    expect(buttons[2].getAttribute('aria-pressed')).toBe('true');
 
-    // Select Português
-    options[0].click();
+    // Select PT
+    buttons[0].click();
     fixture.detectChanges();
 
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(trigger.textContent?.trim()).toBe('Português');
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
     expect(fixture.nativeElement.textContent).toContain('Sobre mim');
     expect(fixture.nativeElement.querySelector('nav')?.getAttribute('aria-label')).toBe(
       'Navegação principal',
     );
-  });
-
-  it('closes language dropdown on outside click and Escape key, keeping it open on inside container click', async () => {
-    await TestBed.configureTestingModule({
-      imports: [HeaderComponent],
-      providers: [
-        provideRouter([]),
-        { provide: RuntimeConfigService, useValue: { config: signal(EMPTY_PROFILE_CONFIG) } },
-        { provide: AuthService, useValue: { authenticated: signal(false).asReadonly() } },
-      ],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(HeaderComponent);
-    fixture.detectChanges();
-
-    const trigger = fixture.nativeElement.querySelector(
-      '[data-testid="locale-trigger"]',
-    ) as HTMLButtonElement;
-
-    // Open menu
-    trigger.click();
-    fixture.detectChanges();
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-
-    // Click inside menu container (not on option) keeps menu open
-    const menu = fixture.nativeElement.querySelector('.locale-menu') as HTMLElement;
-    menu.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    fixture.detectChanges();
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-
-    // Click outside dropdown closes menu
-    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    fixture.detectChanges();
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(fixture.nativeElement.querySelector('.locale-menu')).toBeNull();
-
-    // Re-open and press Escape -> closes menu and restores focus to trigger
-    trigger.click();
-    fixture.detectChanges();
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
-
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    fixture.detectChanges();
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    expect(fixture.nativeElement.querySelector('.locale-menu')).toBeNull();
   });
 
   it('renders icon-only theme switcher defaulting to system and toggles dark/light', async () => {

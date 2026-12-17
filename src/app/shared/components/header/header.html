@@ -58,81 +58,27 @@
         }
       </div>
 
-      <div class="locale-dropdown">
-        <button
-          #localeTrigger
-          type="button"
-          class="locale-trigger"
-          data-testid="locale-trigger"
-          [attr.aria-expanded]="localeMenuOpen()"
-          [attr.aria-label]="i18n.t().languageLabel + ': ' + activeLocaleOption().label"
-          (click)="toggleLocaleMenu()"
-        >
-          <span class="locale-trigger-label">{{ activeLocaleOption().label }}</span>
-          <span class="flag-wrap" aria-hidden="true">
-            <ng-container
-              [ngTemplateOutlet]="flagIcon"
-              [ngTemplateOutletContext]="{ flag: activeLocaleOption().flag }"
-            />
-          </span>
-          <svg class="chevron-icon" [class.open]="localeMenuOpen()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
+      <div class="locale-switcher" role="group" [attr.aria-label]="i18n.t().languageLabel">
+        <span class="locale-globe" aria-hidden="true">
+          <svg class="globe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M2.5 12h19" />
+            <path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19Z" />
           </svg>
-        </button>
-
-        @if (localeMenuOpen()) {
-          <ul class="locale-menu" [attr.aria-label]="i18n.t().languageLabel">
-            @for (option of localeOptions; track option.locale) {
-              <li>
-                <button
-                  type="button"
-                  class="locale-option"
-                  [class.active]="i18n.locale() === option.locale"
-                  [attr.aria-current]="i18n.locale() === option.locale ? 'true' : null"
-                  [attr.data-testid]="'locale-option-' + option.locale"
-                  (click)="selectLocale(option.locale)"
-                >
-                  <span>{{ option.label }}</span>
-                  <span class="flag-wrap" aria-hidden="true">
-                    <ng-container
-                      [ngTemplateOutlet]="flagIcon"
-                      [ngTemplateOutletContext]="{ flag: option.flag }"
-                    />
-                  </span>
-                </button>
-              </li>
-            }
-          </ul>
+        </span>
+        @for (option of localeOptions; track option.locale) {
+          <button
+            type="button"
+            class="locale-btn"
+            [class.active]="i18n.locale() === option.locale"
+            [attr.aria-pressed]="i18n.locale() === option.locale"
+            [attr.data-testid]="'locale-' + option.locale"
+            (click)="selectLocale(option.locale)"
+          >
+            {{ option.label }}
+          </button>
         }
       </div>
     </div>
   </div>
 </header>
-
-<ng-template #flagIcon let-flag="flag">
-  @switch (flag) {
-    @case ('br') {
-      <svg class="flag-icon" viewBox="0 0 24 16" aria-hidden="true">
-        <rect width="24" height="16" rx="2" fill="#009B3A" />
-        <polygon points="12,2.2 21.2,8 12,13.8 2.8,8" fill="#FFDF00" />
-        <circle cx="12" cy="8" r="3.4" fill="#002776" />
-        <path d="M8.8 7.6c2.1-.9 4.5-.6 6.4.6" fill="none" stroke="#FFFFFF" stroke-width="0.7" />
-      </svg>
-    }
-    @case ('fr') {
-      <svg class="flag-icon" viewBox="0 0 24 16" aria-hidden="true">
-        <rect x="0" y="0" width="8" height="16" fill="#002395" />
-        <rect x="8" y="0" width="8" height="16" fill="#FFFFFF" />
-        <rect x="16" y="0" width="8" height="16" fill="#ED2939" />
-      </svg>
-    }
-    @case ('ca') {
-      <svg class="flag-icon" viewBox="0 0 24 16" aria-hidden="true">
-        <rect width="24" height="16" rx="2" fill="#FFFFFF" />
-        <rect x="0" y="0" width="6" height="16" fill="#D80621" />
-        <rect x="18" y="0" width="6" height="16" fill="#D80621" />
-        <path d="M12 3.2l.9 2.3 1.7-.7-.6 2.1 1.9.3-1 1.4.8.7-2.6.6.3 1.3h-.9v1.6h-1v-1.6h-.9l.3-1.3-2.6-.6.8-.7-1-1.4 1.9-.3-.6-2.1 1.7.7Z" fill="#D80621" />
-      </svg>
-    }
-  }
-</ng-template>

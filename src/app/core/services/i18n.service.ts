@@ -4,6 +4,7 @@ import {
   LocalizedText,
   SUPPORTED_LOCALES,
   SupportedLocale,
+  detectBrowserLocale,
   isSupportedLocale,
 } from '../models/locale.model';
 import { UI_TRANSLATIONS, UiTranslations } from '../i18n/translations';
@@ -59,9 +60,9 @@ export class I18nService {
   private readStoredLocale(): SupportedLocale {
     try {
       const stored = globalThis.localStorage?.getItem(STORAGE_KEY);
-      return isSupportedLocale(stored) ? stored : DEFAULT_LOCALE;
+      return isSupportedLocale(stored) ? stored : detectBrowserLocale();
     } catch {
-      return DEFAULT_LOCALE;
+      return detectBrowserLocale();
     }
   }
 

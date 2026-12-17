@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { I18nService } from '../../core/services/i18n.service';
 import { RuntimeConfigService } from '../../core/services/runtime-config.service';
+import { renderMarkdownToSafeHtml } from '../../core/utils/markdown.util';
 
 @Component({
   selector: 'app-about',
@@ -20,6 +21,7 @@ export class AboutComponent {
   protected readonly bio = computed(() =>
     this.i18n.resolveLocalizedText(this.runtimeConfig.config().bio, this.i18n.t().aboutDefaultBio),
   );
+  protected readonly bioHtml = computed(() => renderMarkdownToSafeHtml(this.bio()));
   protected readonly linkedinUrl = computed(() => this.runtimeConfig.config().socialLinks.linkedin);
   protected readonly githubUrl = computed(() => this.runtimeConfig.config().socialLinks.github);
   protected readonly hasSocialLinks = computed(() =>
