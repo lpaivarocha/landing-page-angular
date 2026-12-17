@@ -12,7 +12,7 @@ landing-page-angular/
 ├── .githooks/                  # Hooks locais bloqueando commit/push direto na main
 ├── api/                        # Backend CMS: Fastify + Zod + node:sqlite + auth HttpOnly + Dockerfile
 │   ├── src/                    # config.ts, app.ts, server.ts, auth/, db/, routes/, schemas/, scripts/
-│   └── test/                   # api.test.ts (testes de integração via fastify.inject())
+│   └── test/                   # auth.test.ts, posts.test.ts, profile.test.ts, database.test.ts + helpers.ts
 ├── deploy/                     # Stack VPS: docker-compose.yml (app+api+caddy), Caddyfile, .env.example, vps-bootstrap.sh
 ├── docker/                     # nginx.conf (container frontend unprivileged na porta 8080)
 ├── docs/

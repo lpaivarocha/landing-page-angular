@@ -10,12 +10,12 @@ import { SupportedLocale } from '../../../core/models/locale.model';
 export interface LocaleOption {
   locale: SupportedLocale;
   label: string;
-  flag: 'br' | 'qc' | 'ca';
+  flag: 'br' | 'fr' | 'ca';
 }
 
 const LOCALE_OPTIONS: readonly LocaleOption[] = [
   { locale: 'pt-BR', label: 'Português', flag: 'br' },
-  { locale: 'fr-CA', label: 'Français', flag: 'qc' },
+  { locale: 'fr-CA', label: 'Français', flag: 'fr' },
   { locale: 'en', label: 'English', flag: 'ca' },
 ];
 
