@@ -55,6 +55,7 @@ describe('AdminDashboardComponent (AC-07)', () => {
           useValue: {
             config: signal({
               displayName: 'Initial Name',
+              avatarUrl: 'https://github.com/initial.png',
               role: { 'fr-CA': 'Dev FR' },
               bio: { 'fr-CA': 'Bio FR' },
               socialLinks: { github: 'https://github.com/initial' },
@@ -250,6 +251,7 @@ describe('AdminDashboardComponent (AC-07)', () => {
           useValue: {
             config: signal({
               displayName: 'Initial Name',
+              avatarUrl: 'https://github.com/initial.png',
               role: { 'fr-CA': 'Dev FR' },
               bio: { 'fr-CA': 'Bio FR' },
               socialLinks: { github: 'https://github.com/initial' },
@@ -275,9 +277,16 @@ describe('AdminDashboardComponent (AC-07)', () => {
     const displayNameInput = fixture.nativeElement.querySelector(
       '[data-testid="admin-profile-form"] input[name="displayName"]',
     ) as HTMLInputElement;
+    const avatarUrlInput = fixture.nativeElement.querySelector(
+      '[data-testid="admin-profile-form"] input[name="avatarUrl"]',
+    ) as HTMLInputElement;
     expect(displayNameInput.value).toBe('Initial Name');
+    expect(avatarUrlInput.value).toBe('https://github.com/initial.png');
+
     displayNameInput.value = 'Dev Name';
     displayNameInput.dispatchEvent(new Event('input'));
+    avatarUrlInput.value = 'https://github.com/dev.png';
+    avatarUrlInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
     const profileForm = fixture.nativeElement.querySelector('[data-testid="admin-profile-form"]') as HTMLFormElement;
@@ -286,9 +295,27 @@ describe('AdminDashboardComponent (AC-07)', () => {
     fixture.detectChanges();
 
     expect(updateProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ displayName: 'Dev Name' }),
+      expect.objectContaining({
+        displayName: 'Dev Name',
+        avatarUrl: 'https://github.com/dev.png',
+      }),
     );
-    expect(refresh).toHaveBeenCalledTimes(2);
+
+    // Clearing avatarUrl emits undefined
+    avatarUrlInput.value = '   ';
+    avatarUrlInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    profileForm.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(updateProfile).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        displayName: 'Dev Name',
+        avatarUrl: undefined,
+      }),
+    );
+    expect(refresh).toHaveBeenCalledTimes(3);
     expect(fixture.nativeElement.querySelector('[data-testid="admin-feedback"]')).toBeTruthy();
   });
 });

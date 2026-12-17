@@ -3,6 +3,7 @@ import type { ProfileUpdateInput, SupportedLocale } from '../schemas/cms.schemas
 
 export interface ProfileDto {
   displayName: string;
+  avatarUrl?: string;
   role: Partial<Record<SupportedLocale, string>>;
   bio: Partial<Record<SupportedLocale, string>>;
   socialLinks: {
@@ -13,6 +14,7 @@ export interface ProfileDto {
 
 interface ProfileRow {
   display_name: string;
+  avatar_url: string;
   role_json: string;
   bio_json: string;
   social_links_json: string;
@@ -43,7 +45,7 @@ export class ProfileRepository {
 
   get(): ProfileDto {
     const stmt = this.db.prepare(
-      'SELECT display_name, role_json, bio_json, social_links_json FROM profile WHERE id = 1',
+      'SELECT display_name, avatar_url, role_json, bio_json, social_links_json FROM profile WHERE id = 1',
     );
     const row = stmt.get() as unknown as ProfileRow | undefined;
     if (!row) {
@@ -55,12 +57,17 @@ export class ProfileRepository {
       };
     }
 
-    return {
+    const dto: ProfileDto = {
       displayName: row.display_name,
       role: JSON.parse(row.role_json) as Partial<Record<SupportedLocale, string>>,
       bio: JSON.parse(row.bio_json) as Partial<Record<SupportedLocale, string>>,
       socialLinks: JSON.parse(row.social_links_json) as ProfileDto['socialLinks'],
     };
+    const avatarUrl = row.avatar_url?.trim();
+    if (avatarUrl) {
+      dto.avatarUrl = avatarUrl;
+    }
+    return dto;
   }
 
   upsert(input: ProfileUpdateInput): ProfileDto {
@@ -76,10 +83,11 @@ export class ProfileRepository {
 
     const now = new Date().toISOString();
     const stmt = this.db.prepare(`
-      INSERT INTO profile (id, display_name, role_json, bio_json, social_links_json, updated_at)
-      VALUES (1, ?, ?, ?, ?, ?)
+      INSERT INTO profile (id, display_name, avatar_url, role_json, bio_json, social_links_json, updated_at)
+      VALUES (1, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         display_name = excluded.display_name,
+        avatar_url = excluded.avatar_url,
         role_json = excluded.role_json,
         bio_json = excluded.bio_json,
         social_links_json = excluded.social_links_json,
@@ -87,6 +95,7 @@ export class ProfileRepository {
     `);
     stmt.run(
       input.displayName,
+      input.avatarUrl ?? '',
       JSON.stringify(role),
       JSON.stringify(bio),
       JSON.stringify(socialLinks),

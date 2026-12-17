@@ -4,7 +4,12 @@ export interface UiTranslations {
   navAriaLabel: string;
   navPosts: string;
   navAbout: string;
+  navAdmin: string;
   languageLabel: string;
+  themeLabel: string;
+  themeSystem: string;
+  themeDark: string;
+  themeLight: string;
   postsEyebrow: string;
   postsHeading: string;
   postsSubtitle: string;
@@ -43,6 +48,7 @@ export interface UiTranslations {
   adminSaveError: string;
   adminSlugConflict: string;
   adminValidationError: string;
+  adminAvatarUrlLabel: string;
 }
 
 export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
@@ -50,7 +56,12 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     navAriaLabel: 'Navigation principale',
     navPosts: 'Articles',
     navAbout: 'À propos',
+    navAdmin: 'Admin',
     languageLabel: 'Langue',
+    themeLabel: 'Thème',
+    themeSystem: 'Thème du système',
+    themeDark: 'Thème sombre',
+    themeLight: 'Thème clair',
     postsEyebrow: 'Journal de développement IA',
     postsHeading: 'Notes et découvertes',
     postsSubtitle:
@@ -91,12 +102,18 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminSaveError: 'Erreur lors de l’enregistrement. Vérifiez les champs.',
     adminSlugConflict: 'Ce slug existe déjà. Choisissez un autre slug.',
     adminValidationError: 'Données invalides.',
+    adminAvatarUrlLabel: 'URL de la photo de profil',
   },
   'pt-BR': {
     navAriaLabel: 'Navegação principal',
     navPosts: 'Posts',
     navAbout: 'Sobre mim',
+    navAdmin: 'Admin',
     languageLabel: 'Idioma',
+    themeLabel: 'Tema',
+    themeSystem: 'Tema do sistema',
+    themeDark: 'Tema escuro',
+    themeLight: 'Tema claro',
     postsEyebrow: 'Diário de desenvolvimento com IA',
     postsHeading: 'Notas e descobertas',
     postsSubtitle:
@@ -137,12 +154,18 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminSaveError: 'Erro ao salvar. Verifique os campos preenchidos.',
     adminSlugConflict: 'Este slug já existe. Escolha outro slug.',
     adminValidationError: 'Dados inválidos.',
+    adminAvatarUrlLabel: 'URL da foto de perfil',
   },
   en: {
     navAriaLabel: 'Main navigation',
     navPosts: 'Posts',
     navAbout: 'About',
+    navAdmin: 'Admin',
     languageLabel: 'Language',
+    themeLabel: 'Theme',
+    themeSystem: 'System theme',
+    themeDark: 'Dark theme',
+    themeLight: 'Light theme',
     postsEyebrow: 'AI Development Log',
     postsHeading: 'Notes & Discoveries',
     postsSubtitle:
@@ -183,5 +206,6 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminSaveError: 'Failed to save. Check the form fields.',
     adminSlugConflict: 'This slug already exists. Choose a different slug.',
     adminValidationError: 'Invalid input.',
+    adminAvatarUrlLabel: 'Profile photo URL',
   },
 };

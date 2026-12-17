@@ -2,7 +2,7 @@
 
 > **Regra de Economia de Tokens:** mantenha este arquivo abaixo de **150 linhas**. Atualize apenas quando a estrutura principal, entrypoints ou comandos mudarem.
 
-- **Last Updated:** `2026-12-15`
+- **Last Updated:** `2026-12-17`
 - **Stack:** Angular 22 (Standalone + Signals) + Node.js 22 / TypeScript / Fastify / `node:sqlite` + Vitest 5 + Docker + Caddy (VPS)
 
 ## Directory Layout
@@ -12,7 +12,7 @@ landing-page-angular/
 ├── .githooks/                  # Hooks locais bloqueando commit/push direto na main
 ├── api/                        # Backend CMS: Fastify + Zod + node:sqlite + auth HttpOnly + Dockerfile
 │   ├── src/                    # config.ts, app.ts, server.ts, auth/, db/, routes/, schemas/, scripts/
-│   └── test/                   # api.test.ts (testes de integração via fastify.inject())
+│   └── test/                   # auth.test.ts, posts.test.ts, profile.test.ts, database.test.ts + helpers.ts
 ├── deploy/                     # Stack VPS: docker-compose.yml (app+api+caddy), Caddyfile, .env.example, vps-bootstrap.sh
 ├── docker/                     # nginx.conf (container frontend unprivileged na porta 8080)
 ├── docs/
@@ -22,10 +22,10 @@ landing-page-angular/
 ├── public/                     # Assets públicos
 ├── scripts/                    # deploy-config.spec.mjs (testes de contrato de deploy/segurança)
 ├── src/
-│   ├── styles.css              # Design system minimalista dark + Markdown + Admin UI
+│   ├── styles.css              # Design system minimalista dark/light (system default) + Markdown + Admin UI
 │   └── app/
 │       ├── core/               # models/, ports/, i18n/, utils/ (markdown), guards/, services/, adapters/
-│       ├── shared/components/  # header/ (nav pública + seletor FR-CA | PT-BR | EN)
+│       ├── shared/components/  # header/ (nav + Admin condicional, tema icon-only, dropdown idiomas com bandeiras SVG)
 │       └── features/           # posts/, about/, admin/ (lazy-loaded), not-found/
 ├── proxy.conf.json             # Proxy local Angular (/api/* -> http://localhost:3000)
 └── Dockerfile                  # Multi-stage Node 22 -> Nginx Alpine
@@ -41,7 +41,7 @@ landing-page-angular/
 | Module / Path | Responsibility | Key Files |
 | :--- | :--- | :--- |
 | `api/src/` | API CMS (posts Markdown, perfil, auth `scrypt` async + cookie `HttpOnly` revogável + Origin check + rate limit) | `app.ts`, `db/database.ts`, `auth/session.ts`, `auth/origin.ts`, `routes/*.ts` |
-| `src/app/core/services/` | i18n (`fr-CA`), perfil (`/api/profile`), auth (`/api/auth/*`) e admin API | `i18n.service.ts`, `runtime-config.service.ts`, `auth.service.ts`, `admin-api.service.ts` |
+| `src/app/core/services/` | i18n (`fr-CA`), tema (`system`/`dark`/`light`), perfil (`/api/profile`), auth (`/api/auth/*`) e admin API | `i18n.service.ts`, `theme.service.ts`, `runtime-config.service.ts`, `auth.service.ts`, `admin-api.service.ts` |
 | `src/app/core/adapters/` | `ApiContentProvider` (via `/api/posts`) | `api-content.provider.ts` |
 | `src/app/core/utils/` | Renderizador puro de Markdown seguro contra XSS | `markdown.util.ts` |
 | `src/app/features/posts/` | Listagem desc + detalhe renderizando Markdown seguro | `post-list.ts`, `post-detail.ts` |

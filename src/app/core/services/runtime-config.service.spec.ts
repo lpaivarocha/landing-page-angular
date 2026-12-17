@@ -26,6 +26,7 @@ describe('RuntimeConfigService (AC-03, AC-05)', () => {
     expect(req.request.method).toBe('GET');
     req.flush({
       displayName: '  Dev User  ',
+      avatarUrl: 'https://github.com/example.png',
       role: { 'fr-CA': 'Dev IA' },
       bio: { 'fr-CA': 'Bio FR' },
       socialLinks: {
@@ -37,8 +38,26 @@ describe('RuntimeConfigService (AC-03, AC-05)', () => {
     await loadPromise;
 
     expect(service.config().displayName).toBe('Dev User');
+    expect(service.config().avatarUrl).toBe('https://github.com/example.png');
     expect(service.config().socialLinks.linkedin).toBe('https://www.linkedin.com/in/example');
     expect(service.config().socialLinks.github).toBeUndefined();
+  });
+
+  it('discards unsafe avatarUrl protocols', async () => {
+    const loadPromise = service.load();
+
+    const req = httpMock.expectOne('/api/profile');
+    req.flush({
+      displayName: 'Dev User',
+      avatarUrl: 'javascript:alert(1)',
+      role: {},
+      bio: {},
+      socialLinks: {},
+    });
+
+    await loadPromise;
+
+    expect(service.config().avatarUrl).toBeUndefined();
   });
 
   it('falls back safely to empty config when /api/profile is unavailable (503)', async () => {

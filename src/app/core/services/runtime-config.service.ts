@@ -62,8 +62,11 @@ function sanitizeProfileConfig(raw: unknown): ProfileConfig {
     socialLinks.github = github;
   }
 
+  const avatarUrl = sanitizeHttpUrl(data['avatarUrl']);
+
   return {
     displayName: sanitizeString(data['displayName']),
+    ...(avatarUrl ? { avatarUrl } : {}),
     role: sanitizeLocalizedText(data['role']),
     bio: sanitizeLocalizedText(data['bio']),
     socialLinks,

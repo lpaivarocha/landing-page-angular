@@ -75,4 +75,12 @@ export function runMigrations(db: DatabaseSync): void {
         ON revoked_sessions (expires_at);
     `,
   );
+
+  applyMigration(
+    db,
+    3,
+    `
+      ALTER TABLE profile ADD COLUMN avatar_url TEXT NOT NULL DEFAULT '';
+    `,
+  );
 }
