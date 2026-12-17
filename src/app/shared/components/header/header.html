@@ -58,44 +58,25 @@
         }
       </div>
 
-      <div class="locale-dropdown">
-        <button
-          #localeTrigger
-          type="button"
-          class="locale-trigger"
-          data-testid="locale-trigger"
-          [attr.aria-expanded]="localeMenuOpen()"
-          [attr.aria-label]="i18n.t().languageLabel + ': ' + activeLocaleOption().label"
-          (click)="toggleLocaleMenu()"
-        >
+      <div class="locale-switcher" role="group" [attr.aria-label]="i18n.t().languageLabel">
+        <span class="locale-globe" aria-hidden="true">
           <svg class="globe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="9.5" />
             <path d="M2.5 12h19" />
             <path d="M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19Z" />
           </svg>
-          <span class="locale-trigger-label">{{ activeLocaleOption().label }}</span>
-          <svg class="chevron-icon" [class.open]="localeMenuOpen()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-
-        @if (localeMenuOpen()) {
-          <ul class="locale-menu" [attr.aria-label]="i18n.t().languageLabel">
-            @for (option of localeOptions; track option.locale) {
-              <li>
-                <button
-                  type="button"
-                  class="locale-option"
-                  [class.active]="i18n.locale() === option.locale"
-                  [attr.aria-current]="i18n.locale() === option.locale ? 'true' : null"
-                  [attr.data-testid]="'locale-option-' + option.locale"
-                  (click)="selectLocale(option.locale)"
-                >
-                  <span>{{ option.label }}</span>
-                </button>
-              </li>
-            }
-          </ul>
+        </span>
+        @for (option of localeOptions; track option.locale) {
+          <button
+            type="button"
+            class="locale-btn"
+            [class.active]="i18n.locale() === option.locale"
+            [attr.aria-pressed]="i18n.locale() === option.locale"
+            [attr.data-testid]="'locale-' + option.locale"
+            (click)="selectLocale(option.locale)"
+          >
+            {{ option.label }}
+          </button>
         }
       </div>
     </div>
