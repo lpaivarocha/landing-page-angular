@@ -4,7 +4,13 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import type { ApiConfig } from '../src/config.js';
 import { hashPassword, verifyPassword } from '../src/auth/password.js';
-import { SESSION_COOKIE_NAME, verifySessionToken } from '../src/auth/session.js';
+import { generateTotpCode, generateTotpSecret } from '../src/auth/totp.js';
+import {
+  SESSION_COOKIE_NAME,
+  createSessionToken,
+  createTwoFactorChallengeToken,
+  verifySessionToken,
+} from '../src/auth/session.js';
 import {
   TEST_ADMIN_PASSWORD,
   TEST_ADMIN_USERNAME,
@@ -242,5 +248,131 @@ describe('API Auth & Security Tests', () => {
       },
     });
     assert.equal(sameOriginProfile.statusCode, 200);
+  });
+
+  it('AC-03 & AC-04: enforces 2-step TOTP login when ADMIN_TOTP_SECRET is configured, blocks replay and challengeToken misuse, and applies rate limit', async () => {
+    const totpSecret = generateTotpSecret();
+    const twoFactorApp = await buildApp(
+      createTestConfig({
+        adminTotpSecret: totpSecret,
+        rateLimitMax: 6,
+        rateLimitWindowMs: 60000,
+      }),
+    );
+
+    try {
+      // Step 1: valid username + password returns challengeToken without session cookie
+      const step1 = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        payload: { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD },
+      });
+      assert.equal(step1.statusCode, 200);
+      assert.equal(step1.headers['set-cookie'], undefined);
+      const step1Body = step1.json();
+      assert.equal(step1Body.authenticated, false);
+      assert.equal(step1Body.requiresTwoFactor, true);
+      assert.ok(typeof step1Body.challengeToken === 'string' && step1Body.challengeToken.length > 20);
+
+      // challengeToken must NOT be accepted as a session cookie
+      const misuseMe = await twoFactorApp.inject({
+        method: 'GET',
+        url: '/api/auth/me',
+        headers: { cookie: `${SESSION_COOKIE_NAME}=${step1Body.challengeToken}` },
+      });
+      assert.equal(misuseMe.statusCode, 401);
+
+      const misuseAdmin = await twoFactorApp.inject({
+        method: 'GET',
+        url: '/api/admin/posts',
+        headers: { cookie: `${SESSION_COOKIE_NAME}=${step1Body.challengeToken}` },
+      });
+      assert.equal(misuseAdmin.statusCode, 401);
+
+      // Step 2 with wrong code -> 401
+      const validCode = generateTotpCode(totpSecret);
+      const wrongCode = validCode === '000000' ? '999999' : '000000';
+      const badStep2 = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/verify-2fa',
+        payload: { challengeToken: step1Body.challengeToken, code: wrongCode },
+      });
+      assert.equal(badStep2.statusCode, 401);
+
+      // Expired challengeToken and regular session token must be rejected by /api/auth/verify-2fa
+      const expiredChallenge = createTwoFactorChallengeToken(
+        TEST_ADMIN_USERNAME,
+        TEST_SESSION_SECRET,
+        60,
+        Date.now() - 120_000,
+      );
+      const expiredRes = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/verify-2fa',
+        payload: { challengeToken: expiredChallenge, code: validCode },
+      });
+      assert.equal(expiredRes.statusCode, 401);
+
+      const regularSession = createSessionToken(TEST_ADMIN_USERNAME, TEST_SESSION_SECRET, 3600);
+      const sessionAsChallenge = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/verify-2fa',
+        payload: { challengeToken: regularSession, code: validCode },
+      });
+      assert.equal(sessionAsChallenge.statusCode, 401);
+
+      // Step 2 with valid code -> 200 + HttpOnly SameSite=Strict session cookie
+      const goodStep2 = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/verify-2fa',
+        payload: { challengeToken: step1Body.challengeToken, code: validCode },
+      });
+      assert.equal(goodStep2.statusCode, 200);
+      assert.equal(goodStep2.json().authenticated, true);
+      assert.equal(goodStep2.json().username, TEST_ADMIN_USERNAME);
+      const rawCookie = String(goodStep2.headers['set-cookie']);
+      assert.match(rawCookie, /HttpOnly/i);
+      assert.match(rawCookie, /SameSite=Strict/i);
+      const sessionCookie = extractSessionCookie(goodStep2.headers['set-cookie']);
+
+      const meOk = await twoFactorApp.inject({
+        method: 'GET',
+        url: '/api/auth/me',
+        headers: { cookie: sessionCookie },
+      });
+      assert.equal(meOk.statusCode, 200);
+
+      // Replaying the consumed challengeToken must fail (401)
+      const replayChallenge = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/verify-2fa',
+        payload: { challengeToken: step1Body.challengeToken, code: validCode },
+      });
+      assert.equal(replayChallenge.statusCode, 401);
+
+      // New challenge + replaying the same TOTP code within the same 30s step must fail (401)
+      const secondLogin = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        payload: { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD },
+      });
+      assert.equal(secondLogin.statusCode, 200);
+      const replayTotp = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/verify-2fa',
+        payload: { challengeToken: secondLogin.json().challengeToken, code: validCode },
+      });
+      assert.equal(replayTotp.statusCode, 401);
+
+      // 5th call to /api/auth/verify-2fa within window hits rate limit (429)
+      const rateLimited = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/verify-2fa',
+        payload: { challengeToken: secondLogin.json().challengeToken, code: wrongCode },
+      });
+      assert.equal(rateLimited.statusCode, 429);
+    } finally {
+      await twoFactorApp.close();
+    }
   });
 });

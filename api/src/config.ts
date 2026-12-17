@@ -1,4 +1,5 @@
 import { isValidPasswordHashFormat } from './auth/password.js';
+import { isValidTotpSecret } from './auth/totp.js';
 
 export interface ApiConfig {
   port: number;
@@ -6,6 +7,7 @@ export interface ApiConfig {
   dbPath: string;
   adminUsername: string;
   adminPasswordHash: string;
+  adminTotpSecret?: string;
   sessionSecret: string;
   sessionTtlSeconds: number;
   isProduction: boolean;
@@ -36,6 +38,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     throw new Error('ADMIN_PASSWORD_HASH must be a valid scrypt hash (scrypt:N:r:p:salt:key).');
   }
 
+  const adminTotpSecretRaw = (env.ADMIN_TOTP_SECRET ?? '').trim();
+  const adminTotpSecret = adminTotpSecretRaw || undefined;
+  if (adminTotpSecret && !isValidTotpSecret(adminTotpSecret)) {
+    throw new Error(
+      'ADMIN_TOTP_SECRET must be a valid Base32 secret with at least 16 decoded bytes.',
+    );
+  }
+
   const ttlRaw = env.SESSION_TTL_SECONDS?.trim() || '86400';
   const sessionTtlSeconds = Number.parseInt(ttlRaw, 10);
   if (!Number.isInteger(sessionTtlSeconds) || sessionTtlSeconds < 60) {
@@ -56,6 +66,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     dbPath: env.DB_PATH?.trim() || './data/cms.sqlite',
     adminUsername,
     adminPasswordHash,
+    ...(adminTotpSecret ? { adminTotpSecret } : {}),
     sessionSecret,
     sessionTtlSeconds,
     isProduction: env.NODE_ENV === 'production',

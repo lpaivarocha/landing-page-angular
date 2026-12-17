@@ -1,36 +1,80 @@
 <section class="admin-login card" data-testid="admin-login">
   <p class="eyebrow">Admin</p>
-  <h1>{{ i18n.t().adminLoginTitle }}</h1>
 
-  <form class="admin-form" (ngSubmit)="submit()">
-    <label class="field">
-      <span>{{ i18n.t().adminUsername }}</span>
-      <input
-        type="text"
-        name="username"
-        autocomplete="username"
-        required
-        [(ngModel)]="username"
-      />
-    </label>
+  @if (step() === 'credentials') {
+    <h1>{{ i18n.t().adminLoginTitle }}</h1>
 
-    <label class="field">
-      <span>{{ i18n.t().adminPassword }}</span>
-      <input
-        type="password"
-        name="password"
-        autocomplete="current-password"
-        required
-        [(ngModel)]="password"
-      />
-    </label>
+    <form class="admin-form" (ngSubmit)="submit()">
+      <label class="field">
+        <span>{{ i18n.t().adminUsername }}</span>
+        <input
+          type="text"
+          name="username"
+          autocomplete="username"
+          required
+          [(ngModel)]="username"
+        />
+      </label>
 
-    @if (errorMessage()) {
-      <p class="form-error" data-testid="login-error">{{ errorMessage() }}</p>
-    }
+      <label class="field">
+        <span>{{ i18n.t().adminPassword }}</span>
+        <input
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          required
+          [(ngModel)]="password"
+        />
+      </label>
 
-    <button type="submit" class="btn-primary" [disabled]="submitting()">
-      {{ submitting() ? '...' : i18n.t().adminLoginButton }}
-    </button>
-  </form>
+      @if (errorMessage()) {
+        <p class="form-error" role="alert" data-testid="login-error">{{ errorMessage() }}</p>
+      }
+
+      <button type="submit" class="btn-primary" [disabled]="submitting()">
+        {{ submitting() ? '...' : i18n.t().adminLoginButton }}
+      </button>
+    </form>
+  } @else {
+    <h1>{{ i18n.t().adminTwoFactorTitle }}</h1>
+    <p class="muted" id="totp-hint">{{ i18n.t().adminTwoFactorHint }}</p>
+
+    <form class="admin-form" data-testid="two-factor-form" (ngSubmit)="submitTwoFactor()">
+      <label class="field">
+        <span>{{ i18n.t().adminTwoFactorCode }}</span>
+        <input
+          type="text"
+          name="totpCode"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9]{6}"
+          maxlength="6"
+          placeholder="000000"
+          aria-describedby="totp-hint"
+          data-testid="totp-code-input"
+          required
+          [(ngModel)]="totpCode"
+        />
+      </label>
+
+      @if (errorMessage()) {
+        <p class="form-error" role="alert" data-testid="login-error">{{ errorMessage() }}</p>
+      }
+
+      <div class="row-actions">
+        <button type="submit" class="btn-primary" [disabled]="submitting()">
+          {{ submitting() ? '...' : i18n.t().adminTwoFactorVerify }}
+        </button>
+        <button
+          type="button"
+          class="btn-secondary"
+          data-testid="totp-back-btn"
+          [disabled]="submitting()"
+          (click)="backToCredentials()"
+        >
+          {{ i18n.t().adminTwoFactorBack }}
+        </button>
+      </div>
+    </form>
+  }
 </section>

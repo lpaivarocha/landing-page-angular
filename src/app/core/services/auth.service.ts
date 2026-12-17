@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 export interface AuthResponse {
   authenticated: boolean;
   username?: string;
+  requiresTwoFactor?: boolean;
+  challengeToken?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -30,12 +32,28 @@ export class AuthService {
     }
   }
 
-  async login(username: string, password: string): Promise<void> {
+  async login(username: string, password: string): Promise<AuthResponse> {
     const res = await firstValueFrom(
       this.http.post<AuthResponse>('/api/auth/login', { username, password }),
     );
-    this.authState.set(Boolean(res?.authenticated));
-    this.userState.set(res?.username ?? username);
+    if (res?.requiresTwoFactor) {
+      this.authState.set(false);
+      this.userState.set(null);
+      return res;
+    }
+    const ok = Boolean(res?.authenticated);
+    this.authState.set(ok);
+    this.userState.set(ok ? (res?.username ?? username) : null);
+    return res ?? { authenticated: false };
+  }
+
+  async verifyTwoFactor(challengeToken: string, code: string): Promise<void> {
+    const res = await firstValueFrom(
+      this.http.post<AuthResponse>('/api/auth/verify-2fa', { challengeToken, code }),
+    );
+    const ok = Boolean(res?.authenticated);
+    this.authState.set(ok);
+    this.userState.set(ok ? (res?.username ?? null) : null);
   }
 
   async logout(): Promise<void> {

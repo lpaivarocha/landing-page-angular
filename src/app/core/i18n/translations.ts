@@ -49,6 +49,12 @@ export interface UiTranslations {
   adminSlugConflict: string;
   adminValidationError: string;
   adminAvatarUrlLabel: string;
+  adminTwoFactorTitle: string;
+  adminTwoFactorHint: string;
+  adminTwoFactorCode: string;
+  adminTwoFactorVerify: string;
+  adminTwoFactorBack: string;
+  adminInvalidTwoFactorCode: string;
 }
 
 export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
@@ -103,6 +109,12 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminSlugConflict: 'Ce slug existe déjà. Choisissez un autre slug.',
     adminValidationError: 'Données invalides.',
     adminAvatarUrlLabel: 'URL de la photo de profil',
+    adminTwoFactorTitle: 'Vérification en deux étapes',
+    adminTwoFactorHint: 'Entrez le code à 6 chiffres généré par votre application d’authentification.',
+    adminTwoFactorCode: 'Code d’authentification (6 chiffres)',
+    adminTwoFactorVerify: 'Vérifier',
+    adminTwoFactorBack: 'Retour',
+    adminInvalidTwoFactorCode: 'Code invalide ou expiré. Réessayez.',
   },
   'pt-BR': {
     navAriaLabel: 'Navegação principal',
@@ -155,6 +167,12 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminSlugConflict: 'Este slug já existe. Escolha outro slug.',
     adminValidationError: 'Dados inválidos.',
     adminAvatarUrlLabel: 'URL da foto de perfil',
+    adminTwoFactorTitle: 'Verificação em duas etapas',
+    adminTwoFactorHint: 'Digite o código de 6 dígitos gerado pelo seu aplicativo autenticador.',
+    adminTwoFactorCode: 'Código de autenticação (6 dígitos)',
+    adminTwoFactorVerify: 'Verificar',
+    adminTwoFactorBack: 'Voltar',
+    adminInvalidTwoFactorCode: 'Código inválido ou expirado. Tente novamente.',
   },
   en: {
     navAriaLabel: 'Main navigation',
@@ -207,5 +225,11 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminSlugConflict: 'This slug already exists. Choose a different slug.',
     adminValidationError: 'Invalid input.',
     adminAvatarUrlLabel: 'Profile photo URL',
+    adminTwoFactorTitle: 'Two-factor verification',
+    adminTwoFactorHint: 'Enter the 6-digit code from your authenticator app.',
+    adminTwoFactorCode: 'Authentication code (6 digits)',
+    adminTwoFactorVerify: 'Verify',
+    adminTwoFactorBack: 'Back',
+    adminInvalidTwoFactorCode: 'Invalid or expired code. Please try again.',
   },
 };

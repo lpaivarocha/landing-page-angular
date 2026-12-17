@@ -11,7 +11,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "test": "tsx --test \"test/*.test.ts\"",
-    "hash-password": "tsx src/scripts/hash-password.ts"
+    "hash-password": "tsx src/scripts/hash-password.ts",
+    "generate-totp": "tsx src/scripts/generate-totp.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",

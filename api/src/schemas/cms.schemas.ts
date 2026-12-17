@@ -50,6 +50,11 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+export const verifyTwoFactorSchema = z.object({
+  challengeToken: z.string().trim().min(1).max(2048),
+  code: z.string().trim().regex(/^\d{6}$/, { message: 'Code must be a 6-digit number' }),
+});
+
 export const localizedPostContentSchema = z.object({
   title: z.string().trim().min(1).max(200),
   summary: z.string().trim().max(500).default(''),

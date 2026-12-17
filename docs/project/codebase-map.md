@@ -12,7 +12,7 @@ landing-page-angular/
 ├── .githooks/                  # Hooks locais bloqueando commit/push direto na main
 ├── api/                        # Backend CMS: Fastify + Zod + node:sqlite + auth HttpOnly + Dockerfile
 │   ├── src/                    # config.ts, app.ts, server.ts, auth/, db/, routes/, schemas/, scripts/
-│   └── test/                   # auth.test.ts, posts.test.ts, profile.test.ts, database.test.ts + helpers.ts
+│   └── test/                   # auth.test.ts, posts.test.ts, profile.test.ts, database.test.ts, totp.test.ts + helpers.ts
 ├── deploy/                     # Stack VPS: docker-compose.yml (app+api+caddy), Caddyfile, .env.example, vps-bootstrap.sh
 ├── docker/                     # nginx.conf (container frontend unprivileged na porta 8080)
 ├── docs/
@@ -52,6 +52,7 @@ landing-page-angular/
 - **Dev Frontend:** `npm.cmd start` (`http://localhost:4200`, proxy `/api` → `:3000`)
 - **Dev API:** `npm.cmd --prefix api run dev` (`http://localhost:3000`)
 - **Hash Admin Password:** `npm.cmd --prefix api run hash-password`
+- **Generate Admin 2FA (TOTP):** `npm.cmd --prefix api run generate-totp`
 - **API Tests & Build:** `npm.cmd --prefix api test` e `npm.cmd --prefix api run build`
 - **Angular Tests & Build:** `npm.cmd test -- --watch=false` e `npm.cmd run build`
 - **Contract Tests:** `node --test scripts/deploy-config.spec.mjs`

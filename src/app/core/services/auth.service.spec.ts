@@ -48,4 +48,33 @@ describe('AuthService (AC-07)', () => {
     expect(ok).toBe(false);
     expect(service.authenticated()).toBe(false);
   });
+
+  it('supports 2-step TOTP login: keeps authenticated=false on challenge and authenticates on verifyTwoFactor', async () => {
+    const loginPromise = service.login('admin', 'secret');
+    const loginReq = httpMock.expectOne('/api/auth/login');
+    loginReq.flush({
+      authenticated: false,
+      requiresTwoFactor: true,
+      challengeToken: 'signed-challenge-token',
+    });
+
+    const result = await loginPromise;
+    expect(result.requiresTwoFactor).toBe(true);
+    expect(result.challengeToken).toBe('signed-challenge-token');
+    expect(service.authenticated()).toBe(false);
+    expect(service.username()).toBeNull();
+
+    const verifyPromise = service.verifyTwoFactor('signed-challenge-token', '123456');
+    const verifyReq = httpMock.expectOne('/api/auth/verify-2fa');
+    expect(verifyReq.request.method).toBe('POST');
+    expect(verifyReq.request.body).toEqual({
+      challengeToken: 'signed-challenge-token',
+      code: '123456',
+    });
+    verifyReq.flush({ authenticated: true, username: 'admin' });
+    await verifyPromise;
+
+    expect(service.authenticated()).toBe(true);
+    expect(service.username()).toBe('admin');
+  });
 });
