@@ -133,6 +133,7 @@ jobs:
       API_IMAGE_REF: ${{ needs.build-and-push.outputs.api_image_ref }}
       ADMIN_USERNAME: ${{ secrets.ADMIN_USERNAME || vars.ADMIN_USERNAME }}
       ADMIN_PASSWORD_HASH: ${{ secrets.ADMIN_PASSWORD_HASH }}
+      ADMIN_TOTP_SECRET: ${{ secrets.ADMIN_TOTP_SECRET }}
       SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
     steps:
       - name: Checkout repository
@@ -186,6 +187,7 @@ jobs:
             const fs = require("node:fs");
             const composeKeys = ["IMAGE_REF", "API_IMAGE_REF", "APP_DOMAIN"];
             const apiKeys = ["ADMIN_USERNAME", "ADMIN_PASSWORD_HASH", "SESSION_SECRET"];
+            const optionalApiKeys = ["ADMIN_TOTP_SECRET"];
 
             const composeLines = composeKeys.map((key) => {
               const val = (process.env[key] ?? "").replace(/\r?\n/g, "").trim();
@@ -200,6 +202,14 @@ jobs:
               }
               return `${key}=\x27${val}\x27`;
             });
+            for (const key of optionalApiKeys) {
+              const val = (process.env[key] ?? "").replace(/\r?\n/g, "").trim();
+              if (!val) continue;
+              if (val.includes("\x27")) {
+                throw new Error(`${key} must not contain single quotes`);
+              }
+              apiLines.push(`${key}=\x27${val}\x27`);
+            }
             fs.writeFileSync(".deploy.api.env", `${apiLines.join("\n")}\n`, { mode: 0o600 });
           '
           chmod 600 .deploy.env .deploy.api.env

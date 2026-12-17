@@ -74,6 +74,7 @@ Cadastre os **Secrets** obrigatórios no ambiente `production`:
 
 **Opcionais** (em Secrets ou Variables do ambiente `production`):
 - `VPS_PORT`: porta SSH customizada (padrão: `22`).
+- `ADMIN_TOTP_SECRET` *(Secret)*: ativa autenticação em dois fatores (2FA / TOTP RFC 6238) no login do `/admin`. Gere localmente com `npm --prefix api run generate-totp`, cadastre a URI `otpauth://...` no seu app autenticador (Google Authenticator, Authy, 1Password, Bitwarden) e salve a chave Base32 neste Secret. Para desativar ou rotacionar, remova/atualize o Secret e dispare o deploy.
 
 ---
 

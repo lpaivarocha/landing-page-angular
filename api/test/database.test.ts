@@ -8,6 +8,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { hashPassword } from '../src/auth/password.js';
+import { generateTotpSecret } from '../src/auth/totp.js';
 import { openDatabase } from '../src/db/database.js';
 import { TEST_SESSION_SECRET, createTestConfig } from './helpers.js';
 
@@ -52,6 +53,45 @@ describe('API Health, Config & Database Migrations Tests', () => {
           SESSION_SECRET: TEST_SESSION_SECRET,
         }),
       /ADMIN_PASSWORD_HASH/,
+    );
+
+    // Optional ADMIN_TOTP_SECRET: absent -> undefined, valid -> accepted, invalid/short -> throws
+    const withoutTotp = loadConfig({
+      ADMIN_USERNAME: 'admin',
+      ADMIN_PASSWORD_HASH: generatedHash,
+      SESSION_SECRET: TEST_SESSION_SECRET,
+    });
+    assert.equal(withoutTotp.adminTotpSecret, undefined);
+
+    const validTotp = generateTotpSecret();
+    const withTotp = loadConfig({
+      ADMIN_USERNAME: 'admin',
+      ADMIN_PASSWORD_HASH: generatedHash,
+      SESSION_SECRET: TEST_SESSION_SECRET,
+      ADMIN_TOTP_SECRET: validTotp,
+    });
+    assert.equal(withTotp.adminTotpSecret, validTotp);
+
+    assert.throws(
+      () =>
+        loadConfig({
+          ADMIN_USERNAME: 'admin',
+          ADMIN_PASSWORD_HASH: generatedHash,
+          SESSION_SECRET: TEST_SESSION_SECRET,
+          ADMIN_TOTP_SECRET: 'SHORT',
+        }),
+      /ADMIN_TOTP_SECRET/,
+    );
+
+    assert.throws(
+      () =>
+        loadConfig({
+          ADMIN_USERNAME: 'admin',
+          ADMIN_PASSWORD_HASH: generatedHash,
+          SESSION_SECRET: TEST_SESSION_SECRET,
+          ADMIN_TOTP_SECRET: 'INVALID!BASE32!SECRET!CHARS!',
+        }),
+      /ADMIN_TOTP_SECRET/,
     );
 
     const tempDir = mkdtempSync(join(tmpdir(), 'cms-api-test-'));
