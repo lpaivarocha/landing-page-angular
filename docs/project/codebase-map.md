@@ -58,6 +58,6 @@ landing-page-angular/
 
 ## Known Hotspots / Gotchas
 - **Privacidade:** nunca commitar `.env`, `*.sqlite` nem dados pessoais reais.
-- **Idioma padrão:** `fr-CA` (`DEFAULT_LOCALE`).
+- **Idioma padrão:** detectado pelo navegador (`PT`/`FR`/`EN`), com fallback `en` (`DEFAULT_LOCALE`).
 - **Git Hooks:** em novos clones, rodar `git config core.hooksPath .githooks`.
 - **Line Endings:** `.gitattributes` força `LF` em `.githooks/*` e `*.sh`.

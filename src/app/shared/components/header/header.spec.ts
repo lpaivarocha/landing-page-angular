@@ -39,7 +39,7 @@ describe('HeaderComponent (AC-01, AC-02, AC-07)', () => {
       fixture.nativeElement.querySelectorAll('.locale-btn'),
     ) as HTMLButtonElement[];
     expect(buttons.map((b) => b.textContent?.trim())).toEqual(['PT', 'FR', 'EN']);
-    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[2].getAttribute('aria-pressed')).toBe('true');
 
     // Select PT
     buttons[0].click();
