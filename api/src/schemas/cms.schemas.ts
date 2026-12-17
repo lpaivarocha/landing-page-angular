@@ -16,13 +16,33 @@ function isSafeHttpUrl(value: string): boolean {
   }
 }
 
+function isHttpsUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 const optionalSafeUrlSchema = z
   .string()
   .trim()
+  .max(2048)
   .optional()
   .transform((val) => (val === undefined || val === '' ? undefined : val))
   .refine((val) => val === undefined || isSafeHttpUrl(val), {
     message: 'URL must use http:// or https:// protocol',
+  });
+
+const optionalHttpsUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .optional()
+  .transform((val) => (val === undefined || val === '' ? undefined : val))
+  .refine((val) => val === undefined || isHttpsUrl(val), {
+    message: 'URL must use https:// protocol',
   });
 
 export const loginSchema = z.object({
@@ -69,6 +89,7 @@ export const postUpsertSchema = z
 
 export const profileUpdateSchema = z.object({
   displayName: z.string().trim().max(120).default(''),
+  avatarUrl: optionalHttpsUrlSchema,
   role: z
     .object({
       'fr-CA': z.string().trim().max(200).optional(),

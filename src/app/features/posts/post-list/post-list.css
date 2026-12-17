@@ -27,7 +27,7 @@
 }
 
 .post-card:hover {
-  border-color: #344055;
+  border-color: var(--border-hover);
   background: var(--surface-hover);
 }
 

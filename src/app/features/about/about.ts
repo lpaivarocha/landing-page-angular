@@ -13,6 +13,7 @@ export class AboutComponent {
   private readonly runtimeConfig = inject(RuntimeConfigService);
 
   protected readonly displayName = computed(() => this.runtimeConfig.config().displayName);
+  protected readonly avatarUrl = computed(() => this.runtimeConfig.config().avatarUrl);
   protected readonly role = computed(() =>
     this.i18n.resolveLocalizedText(this.runtimeConfig.config().role, this.i18n.t().aboutHeading),
   );

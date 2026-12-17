@@ -29,6 +29,7 @@ export class AdminProfileFormComponent {
   readonly save = output<ProfileConfig>();
 
   protected displayName = '';
+  protected avatarUrl = '';
   protected linkedin = '';
   protected github = '';
   protected role: Record<SupportedLocale, string> = {
@@ -46,6 +47,7 @@ export class AdminProfileFormComponent {
     effect(() => {
       const cfg = this.profile();
       this.displayName = cfg.displayName;
+      this.avatarUrl = cfg.avatarUrl ?? '';
       this.linkedin = cfg.socialLinks.linkedin ?? '';
       this.github = cfg.socialLinks.github ?? '';
       for (const loc of SUPPORTED_LOCALES) {
@@ -59,6 +61,7 @@ export class AdminProfileFormComponent {
   protected submit(): void {
     this.save.emit({
       displayName: this.displayName.trim(),
+      avatarUrl: this.avatarUrl.trim() || undefined,
       role: {
         'fr-CA': this.role['fr-CA'].trim(),
         'pt-BR': this.role['pt-BR'].trim(),

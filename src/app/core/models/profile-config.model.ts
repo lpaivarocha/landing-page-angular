@@ -7,6 +7,7 @@ export interface SocialLinks {
 
 export interface ProfileConfig {
   displayName: string;
+  avatarUrl?: string;
   role: LocalizedText;
   bio: LocalizedText;
   socialLinks: SocialLinks;

@@ -1,7 +1,12 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, effect, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
 import { HeaderComponent } from './shared/components/header/header';
-import { I18nService } from './core/services/i18n.service';
+import { RuntimeConfigService } from './core/services/runtime-config.service';
+import { AuthService } from './core/services/auth.service';
+import { ThemeService } from './core/services/theme.service';
+
+const BASE_PAGE_TITLE = 'Dev Log · AI & Software';
 
 @Component({
   selector: 'app-root',
@@ -11,5 +16,25 @@ import { I18nService } from './core/services/i18n.service';
   styleUrl: './app.css',
 })
 export class App {
-  protected readonly i18n = inject(I18nService);
+  private readonly runtimeConfig = inject(RuntimeConfigService);
+  private readonly titleService = inject(Title);
+  private readonly auth = inject(AuthService);
+
+  protected readonly currentYear = new Date().getFullYear();
+  protected readonly footerDisplayName = computed(
+    () => this.runtimeConfig.config().displayName || 'dev.log',
+  );
+
+  constructor() {
+    inject(ThemeService);
+
+    effect(() => {
+      const displayName = this.runtimeConfig.config().displayName.trim();
+      this.titleService.setTitle(
+        displayName ? `${displayName} · ${BASE_PAGE_TITLE}` : BASE_PAGE_TITLE,
+      );
+    });
+
+    void this.auth.checkSession();
+  }
 }

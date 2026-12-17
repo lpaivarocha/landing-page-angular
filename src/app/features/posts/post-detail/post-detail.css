@@ -63,5 +63,5 @@
   flex-direction: column;
   gap: 1.15rem;
   font-size: 1.02rem;
-  color: #d6dde8;
+  color: var(--text-body);
 }

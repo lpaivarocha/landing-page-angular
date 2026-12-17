@@ -332,13 +332,43 @@ describe('CMS API Integration Tests (AC-01 to AC-05)', () => {
     });
     assert.equal(badProfile.statusCode, 400);
 
-    // Valid profile update
+    // Reject javascript: and insecure http:// avatarUrl
+    const badAvatarProfile = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/profile',
+      headers: { cookie },
+      payload: {
+        displayName: 'Example Dev',
+        avatarUrl: 'javascript:alert(1)',
+        role: { 'fr-CA': 'Dev', 'pt-BR': 'Dev', en: 'Dev' },
+        bio: { 'fr-CA': 'Bio FR', 'pt-BR': 'Bio PT', en: 'Bio EN' },
+        socialLinks: {},
+      },
+    });
+    assert.equal(badAvatarProfile.statusCode, 400);
+
+    const httpAvatarProfile = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/profile',
+      headers: { cookie },
+      payload: {
+        displayName: 'Example Dev',
+        avatarUrl: 'http://example.com/avatar.png',
+        role: { en: 'Dev' },
+        bio: { en: 'Bio' },
+        socialLinks: {},
+      },
+    });
+    assert.equal(httpAvatarProfile.statusCode, 400);
+
+    // Valid profile update with avatarUrl
     const goodProfile = await app.inject({
       method: 'PUT',
       url: '/api/admin/profile',
       headers: { cookie },
       payload: {
         displayName: 'Example Dev',
+        avatarUrl: 'https://github.com/example.png',
         role: { 'fr-CA': 'Developpeur IA', 'pt-BR': 'Desenvolvedor IA', en: 'AI Developer' },
         bio: { 'fr-CA': 'Bio FR', 'pt-BR': 'Bio PT', en: 'Bio EN' },
         socialLinks: {
@@ -352,7 +382,24 @@ describe('CMS API Integration Tests (AC-01 to AC-05)', () => {
     const fetched = await app.inject({ method: 'GET', url: '/api/profile' });
     assert.equal(fetched.statusCode, 200);
     assert.equal(fetched.json().displayName, 'Example Dev');
+    assert.equal(fetched.json().avatarUrl, 'https://github.com/example.png');
     assert.equal(fetched.json().socialLinks.github, 'https://github.com/example');
+
+    // Clearing avatarUrl omits it from response
+    const clearedAvatar = await app.inject({
+      method: 'PUT',
+      url: '/api/admin/profile',
+      headers: { cookie },
+      payload: {
+        displayName: 'Example Dev',
+        avatarUrl: '',
+        role: { en: 'AI Developer' },
+        bio: { en: 'Bio EN' },
+        socialLinks: {},
+      },
+    });
+    assert.equal(clearedAvatar.statusCode, 200);
+    assert.equal('avatarUrl' in clearedAvatar.json(), false);
   });
 
   it('validates loadConfig fail-fast rules and persists across restarts on a temporary SQLite file', async () => {
@@ -475,14 +522,42 @@ describe('CMS API Integration Tests (AC-01 to AC-05)', () => {
 
       const upgraded = openDatabase(dbFile);
       const versionRow = upgraded.prepare('PRAGMA user_version').get() as { user_version: number };
-      assert.equal(versionRow.user_version, 2);
+      assert.equal(versionRow.user_version, 3);
       upgraded.close();
 
       // Re-opening must be idempotent
       const reopened = openDatabase(dbFile);
       const versionRow2 = reopened.prepare('PRAGMA user_version').get() as { user_version: number };
-      assert.equal(versionRow2.user_version, 2);
+      assert.equal(versionRow2.user_version, 3);
       reopened.close();
+
+      // Verify v2 -> v3 upgrade preserves existing profile row
+      const v2File = join(tempDir, 'v2.sqlite');
+      const v2Db = new DatabaseSync(v2File);
+      v2Db.exec(`
+        CREATE TABLE profile (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          display_name TEXT NOT NULL DEFAULT '',
+          role_json TEXT NOT NULL DEFAULT '{}',
+          bio_json TEXT NOT NULL DEFAULT '{}',
+          social_links_json TEXT NOT NULL DEFAULT '{}',
+          updated_at TEXT NOT NULL
+        );
+        INSERT INTO profile (id, display_name, role_json, bio_json, social_links_json, updated_at)
+        VALUES (1, 'Existing Dev', '{"en":"Engineer"}', '{}', '{}', '2026-12-15T00:00:00.000Z');
+        PRAGMA user_version = 2;
+      `);
+      v2Db.close();
+
+      const upgradedV2 = openDatabase(v2File);
+      const v2Version = upgradedV2.prepare('PRAGMA user_version').get() as { user_version: number };
+      assert.equal(v2Version.user_version, 3);
+      const preserved = upgradedV2
+        .prepare('SELECT display_name, avatar_url FROM profile WHERE id = 1')
+        .get() as { display_name: string; avatar_url: string };
+      assert.equal(preserved.display_name, 'Existing Dev');
+      assert.equal(preserved.avatar_url, '');
+      upgradedV2.close();
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }

@@ -4,6 +4,16 @@
     <input type="text" name="displayName" [(ngModel)]="displayName" />
   </label>
 
+  <label class="field">
+    <span>{{ i18n.t().adminAvatarUrlLabel }}</span>
+    <input
+      type="url"
+      name="avatarUrl"
+      placeholder="https://github.com/username.png"
+      [(ngModel)]="avatarUrl"
+    />
+  </label>
+
   <div class="form-row">
     <label class="field">
       <span>LinkedIn URL</span>
