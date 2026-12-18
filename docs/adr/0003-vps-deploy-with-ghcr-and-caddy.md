@@ -1,6 +1,6 @@
 # ADR-0003: Deploy em VPS Ubuntu com GitHub Actions, GHCR e Caddy
 
-- **Status:** Accepted
+- **Status:** `Amended` (evoluído por `ADR-0004` e `ADR-0005`)
 - **Date:** `2026-12-12`
 
 ## Context
@@ -23,3 +23,8 @@ A aplicação Angular já conta com `Dockerfile` multi-stage (`node:22-alpine` �
 ## Consequences
 - **Positivas:** zero gerenciamento manual de certificados/Certbot, rollback trivial por tag `sha-<short>`, VPS facilmente reprodutível do zero, e atualização de bio/links diretamente pelo GitHub.
 - **Trade-offs:** o usuário `deploy` pertence ao grupo `docker` (que possui poder operacional sobre containers no host); para mitigar riscos, a chave SSH é exclusiva do pipeline e o acesso externo da VPS fica restrito às portas `22/80/443`.
+
+## Evolution Notes
+- **Dual-image & unprivileged frontend (`ADR-0004`, `ADR-0005`):** o pipeline passou a publicar duas imagens no GHCR (`app` baseado em `nginxinc/nginx-unprivileged:1.27-alpine` na porta `8080`, sem `entrypoint.sh`/`/config.json`, e `api` Fastify + SQLite).
+- **Isolamento de segredos:** variáveis `APP_*` de perfil foram removidas em favor do CMS SQLite; credenciais da API ficam isoladas em `/opt/landing-page/.api.env` (`chmod 600`), montado exclusivamente no container `api`.
+- **Caddy:** roteia `/api/*` → `api:3000` e `/*` → `app:8080`, aplicando headers de segurança incluindo CSP restrita (`script-src 'self'`, `frame-ancestors 'none'`).
