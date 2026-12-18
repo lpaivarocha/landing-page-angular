@@ -12,7 +12,7 @@ landing-page-angular/
 ├── .githooks/                  # Hooks locais bloqueando commit/push direto na main
 ├── api/                        # Backend CMS: Fastify + Zod + node:sqlite + auth HttpOnly + Dockerfile
 │   ├── src/                    # config.ts, app.ts, server.ts, auth/, db/, routes/, schemas/, scripts/
-│   └── test/                   # auth.test.ts, posts.test.ts, profile.test.ts, database.test.ts, totp.test.ts + helpers.ts
+│   └── test/                   # auth.test.ts, posts.test.ts, projects.test.ts, profile.test.ts, database.test.ts, totp.test.ts + helpers.ts
 ├── deploy/                     # Stack VPS: docker-compose.yml (app+api+caddy), Caddyfile, .env.example, vps-bootstrap.sh
 ├── docker/                     # nginx.conf (container frontend unprivileged na porta 8080)
 ├── docs/
@@ -26,26 +26,27 @@ landing-page-angular/
 │   └── app/
 │       ├── core/               # models/, ports/, i18n/, utils/ (markdown), guards/, services/, adapters/
 │       ├── shared/components/  # header/ (nav + Admin condicional, tema icon-only, seletor globo PT/FR/EN)
-│       └── features/           # posts/, about/, admin/ (lazy-loaded), not-found/
+│       └── features/           # posts/, projects/, about/, admin/ (lazy-loaded), not-found/
 ├── proxy.conf.json             # Proxy local Angular (/api/* -> http://localhost:3000)
 └── Dockerfile                  # Multi-stage Node 22 -> Nginx Alpine
 ```
 
 ## Key Entrypoints
 - `src/main.ts` — bootstrap Angular.
-- `src/app/app.config.ts` — DI raiz (`provideRouter`, `provideHttpClient`, `CONTENT_PROVIDER` → `ApiContentProvider`, `provideAppInitializer`).
-- `src/app/app.routes.ts` — rotas (`/`, `/posts/:slug`, `/about`, `/admin` lazy-loaded, `**`).
+- `src/app/app.config.ts` — DI raiz (`provideRouter`, `provideHttpClient`, `CONTENT_PROVIDER`, `PROJECT_PROVIDER`, `provideAppInitializer`).
+- `src/app/app.routes.ts` — rotas (`/`, `/posts/:slug`, `/projects`, `/projects/:slug`, `/about`, `/admin` lazy-loaded, `**`).
 - `api/src/server.ts` & `api/src/app.ts` — entrypoint e factory `buildApp()` da API Fastify + SQLite.
 
 ## Core Modules
 | Module / Path | Responsibility | Key Files |
 | :--- | :--- | :--- |
-| `api/src/` | API CMS (posts Markdown, perfil, auth `scrypt` async + cookie `HttpOnly` revogável `jti` + Origin check + rate limit + 2FA TOTP) | `app.ts`, `db/database.ts`, `auth/session.ts`, `auth/totp.ts`, `auth/origin.ts`, `routes/*.ts` |
+| `api/src/` | API CMS (posts/projetos Markdown, perfil, auth `scrypt` async + cookie `HttpOnly` revogável `jti` + Origin check + rate limit + 2FA TOTP) | `app.ts`, `db/database.ts`, `db/projects.repository.ts`, `auth/session.ts`, `auth/totp.ts`, `routes/*.ts` |
 | `src/app/core/services/` | i18n (`PT`/`FR`/`EN`, fallback `en`), tema (`system`/`dark`/`light`), perfil (`/api/profile`), auth (`/api/auth/*`) e admin API | `i18n.service.ts`, `theme.service.ts`, `runtime-config.service.ts`, `auth.service.ts`, `admin-api.service.ts` |
-| `src/app/core/adapters/` | `ApiContentProvider` (via `/api/posts`) | `api-content.provider.ts` |
-| `src/app/core/utils/` | Renderizador puro de Markdown seguro contra XSS | `markdown.util.ts` |
+| `src/app/core/adapters/` | `ApiContentProvider` (`/api/posts`) e `ApiProjectProvider` (`/api/projects`) | `api-content.provider.ts`, `api-project.provider.ts` |
+| `src/app/core/utils/` | Renderizador puro de Markdown seguro contra XSS (incl. imagens HTTPS `<figure>`) | `markdown.util.ts` |
 | `src/app/features/posts/` | Listagem desc + detalhe renderizando Markdown seguro | `post-list.ts`, `post-detail.ts` |
-| `src/app/features/admin/` | Login e Dashboard modular (`OnPush`: editor Markdown, lista com confirmação, perfil) | `admin.routes.ts`, `admin-login/`, `admin-dashboard/`, `admin-post-editor/`, `admin-post-list/`, `admin-profile-form/` |
+| `src/app/features/projects/` | Vitrine `/projects` + Case Study `/projects/:slug` (highlights, GitHub CTA, Markdown) | `project-list.ts`, `project-detail.ts` |
+| `src/app/features/admin/` | Login e Dashboard modular (`OnPush`: posts, projetos, perfil) | `admin.routes.ts`, `admin-dashboard/`, `admin-post-*/`, `admin-project-*/`, `admin-profile-form/` |
 
 ## Fast Commands (Token-Friendly)
 *(No Windows PowerShell, usar `npm.cmd` / `npx.cmd` devido à ExecutionPolicy de `.ps1`.)*

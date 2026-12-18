@@ -10,14 +10,15 @@
 
 ## High-Level Structure
 - **Presentation Layer (`src/app/features/`, `src/app/shared/`):** componentes Angular minimalistas desacoplados da fonte de dados, header com seletor de tema *icon-only*, seletor de idioma (`PT`/`FR`/`EN`) e atalho `Admin` condicional à sessão autenticada; `/admin` *lazy-loaded* modularizado em componentes `OnPush`.
-- **Domain / Contracts (`src/app/core/models/`, `src/app/core/ports/`):** interfaces `ContentProvider`, `ProfileConfig`, `PostRecord`, `AdminPostRecord` e `SupportedLocale`.
+- **Domain / Contracts (`src/app/core/models/`, `src/app/core/ports/`):** interfaces `ContentProvider`, `ProjectProvider`, `ProfileConfig`, `PostRecord`, `AdminPostRecord`, `ProjectRecord`, `AdminProjectRecord` e `SupportedLocale`.
 - **Infrastructure / Adapters (`src/app/core/adapters/`, `src/app/core/services/`):**
   - `ApiContentProvider` consumindo `GET /api/posts` e `GET /api/posts/:slug`.
+  - `ApiProjectProvider` consumindo `GET /api/projects` e `GET /api/projects/:slug`.
   - `RuntimeConfigService` carregando o perfil de `GET /api/profile` com fallback seguro.
   - `AuthService`, `AdminApiService` e `authGuard` integrados a `/api/auth/*` (incluindo fluxo 2FA) e `/api/admin/*`.
 - **CMS API (`api/src/`):**
   - Autenticação single-user via `scrypt` assíncrono (`timingSafeEqual`) + sessão HMAC-SHA256 em cookie `HttpOnly; SameSite=Strict` com revogação server-side (`jti`) + validação de `Origin` (CSRF) + rate limit + **2FA TOTP (RFC 6238)** opcional em `node:crypto`.
-  - Repositórios SQLite (`posts`, `profile`, `revoked_sessions`) com migrações automáticas idempotentes no startup.
+  - Repositórios SQLite (`posts`, `projects`, `profile`, `revoked_sessions`) com migrações automáticas idempotentes no startup.
 
 ## Quality & Testability Principles
 - Toda lógica crítica de segurança (hash `scrypt`, sessão, TOTP RFC 6238, validação Zod, sanitização XSS de Markdown e URLs) fica isolada em módulos puros para **AI-TDD** rápido e determinístico.

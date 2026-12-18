@@ -83,4 +83,29 @@ export function runMigrations(db: DatabaseSync): void {
       ALTER TABLE profile ADD COLUMN avatar_url TEXT NOT NULL DEFAULT '';
     `,
   );
+
+  applyMigration(
+    db,
+    4,
+    `
+      CREATE TABLE IF NOT EXISTS projects (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        slug TEXT NOT NULL UNIQUE,
+        status TEXT NOT NULL CHECK (status IN ('draft', 'published')),
+        project_status TEXT NOT NULL CHECK (project_status IN ('production', 'open-source', 'in-progress', 'archived')),
+        year INTEGER NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        repo_url TEXT NOT NULL DEFAULT '',
+        demo_url TEXT NOT NULL DEFAULT '',
+        cover_image_url TEXT NOT NULL DEFAULT '',
+        tech_stack_json TEXT NOT NULL DEFAULT '[]',
+        translations_json TEXT NOT NULL DEFAULT '{}',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_projects_status_sort
+        ON projects (status, sort_order ASC, updated_at DESC);
+    `,
+  );
 }

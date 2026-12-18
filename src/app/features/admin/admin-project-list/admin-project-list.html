@@ -1,0 +1,46 @@
+<div class="posts-admin-list" data-testid="admin-projects-list">
+  @for (project of projects(); track project.id) {
+    <div class="card admin-post-row">
+      <div>
+        <div class="post-row-title">
+          <strong>{{ project.slug }}</strong>
+          <span class="tag">{{ project.status }}</span>
+          <span class="tag">{{ project.projectStatus }}</span>
+          <span class="muted">#{{ project.sortOrder }} · {{ project.year }}</span>
+        </div>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn-secondary" (click)="edit.emit(project)">
+          {{ i18n.t().adminEdit }}
+        </button>
+        @if (confirmDeleteId() === project.id) {
+          <button
+            type="button"
+            class="btn-danger"
+            data-testid="confirm-delete-project-btn"
+            (click)="confirmDelete(project)"
+          >
+            Confirm?
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            data-testid="cancel-delete-project-btn"
+            (click)="cancelDelete()"
+          >
+            Cancel
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn-danger"
+            data-testid="request-delete-project-btn"
+            (click)="requestDelete(project.id)"
+          >
+            {{ i18n.t().adminDelete }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>

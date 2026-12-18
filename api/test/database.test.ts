@@ -106,7 +106,7 @@ describe('API Health, Config & Database Migrations Tests', () => {
     }
   });
 
-  it('versions SQLite migrations idempotently via PRAGMA user_version (v0 -> v3 and v2 -> v3)', () => {
+  it('versions SQLite migrations idempotently via PRAGMA user_version (v0 -> v4 and v2 -> v4)', () => {
     const tempDir = mkdtempSync(join(tmpdir(), 'cms-migration-test-'));
     const dbFile = join(tempDir, 'legacy.sqlite');
     try {
@@ -127,12 +127,16 @@ describe('API Health, Config & Database Migrations Tests', () => {
 
       const upgraded = openDatabase(dbFile);
       const versionRow = upgraded.prepare('PRAGMA user_version').get() as { user_version: number };
-      assert.equal(versionRow.user_version, 3);
+      assert.equal(versionRow.user_version, 4);
+      const projectsTable = upgraded
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'")
+        .get() as { name: string } | undefined;
+      assert.equal(projectsTable?.name, 'projects');
       upgraded.close();
 
       const reopened = openDatabase(dbFile);
       const versionRow2 = reopened.prepare('PRAGMA user_version').get() as { user_version: number };
-      assert.equal(versionRow2.user_version, 3);
+      assert.equal(versionRow2.user_version, 4);
       reopened.close();
 
       const v2File = join(tempDir, 'v2.sqlite');
@@ -154,12 +158,16 @@ describe('API Health, Config & Database Migrations Tests', () => {
 
       const upgradedV2 = openDatabase(v2File);
       const v2Version = upgradedV2.prepare('PRAGMA user_version').get() as { user_version: number };
-      assert.equal(v2Version.user_version, 3);
+      assert.equal(v2Version.user_version, 4);
       const preserved = upgradedV2
         .prepare('SELECT display_name, avatar_url FROM profile WHERE id = 1')
         .get() as { display_name: string; avatar_url: string };
       assert.equal(preserved.display_name, 'Existing Dev');
       assert.equal(preserved.avatar_url, '');
+      const v2ProjectsTable = upgradedV2
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'")
+        .get() as { name: string } | undefined;
+      assert.equal(v2ProjectsTable?.name, 'projects');
       upgradedV2.close();
     } finally {
       rmSync(tempDir, { recursive: true, force: true });

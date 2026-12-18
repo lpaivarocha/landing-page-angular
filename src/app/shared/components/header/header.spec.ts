@@ -115,4 +115,24 @@ describe('HeaderComponent (AC-01, AC-02, AC-07)', () => {
     expect(adminLink).not.toBeNull();
     expect(adminLink?.getAttribute('href')).toBe('/admin');
   });
+
+  it('renders main navigation in order Posts, Projects (/projects), About', async () => {
+    await TestBed.configureTestingModule({
+      imports: [HeaderComponent],
+      providers: [
+        provideRouter([]),
+        { provide: RuntimeConfigService, useValue: { config: signal(EMPTY_PROFILE_CONFIG) } },
+        { provide: AuthService, useValue: { authenticated: signal(false).asReadonly() } },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(HeaderComponent);
+    fixture.detectChanges();
+
+    const navLinks = Array.from(
+      fixture.nativeElement.querySelectorAll('nav .nav-link'),
+    ) as HTMLAnchorElement[];
+    expect(navLinks.map((a) => a.getAttribute('href'))).toEqual(['/', '/projects', '/about']);
+    expect(navLinks[1].getAttribute('data-testid')).toBe('nav-projects');
+  });
 });

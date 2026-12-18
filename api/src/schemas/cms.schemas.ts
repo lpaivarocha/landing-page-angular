@@ -3,6 +3,13 @@ import { z } from 'zod';
 export const SUPPORTED_LOCALES = ['fr-CA', 'pt-BR', 'en'] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 export type PostStatus = 'draft' | 'published';
+export const PROJECT_LIFECYCLE_STATUSES = [
+  'production',
+  'open-source',
+  'in-progress',
+  'archived',
+] as const;
+export type ProjectLifecycleStatus = (typeof PROJECT_LIFECYCLE_STATUSES)[number];
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -117,5 +124,53 @@ export const profileUpdateSchema = z.object({
     .default({}),
 });
 
+export const projectHighlightSchema = z.object({
+  label: z.string().trim().min(1).max(40),
+  value: z.string().trim().min(1).max(60),
+});
+
+export const localizedProjectContentSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  summary: z.string().trim().max(500).default(''),
+  content: z.string().trim().min(1).max(100_000),
+  highlights: z.array(projectHighlightSchema).max(4).default([]),
+});
+
+export const projectUpsertSchema = z
+  .object({
+    slug: z.string().trim().min(1).max(120).regex(SLUG_REGEX, {
+      message: 'Slug must contain only lowercase letters, numbers, and hyphens',
+    }),
+    status: z.enum(['draft', 'published']),
+    projectStatus: z.enum(PROJECT_LIFECYCLE_STATUSES),
+    year: z.number().int().min(2000).max(2100),
+    sortOrder: z.number().int().min(-9999).max(9999).default(0),
+    repoUrl: optionalHttpsUrlSchema,
+    demoUrl: optionalHttpsUrlSchema,
+    coverImageUrl: optionalHttpsUrlSchema,
+    techStack: z
+      .array(z.string().trim().min(1).max(32))
+      .max(10)
+      .default([])
+      .transform((items) => Array.from(new Set(items))),
+    translations: z.object({
+      'fr-CA': localizedProjectContentSchema.optional(),
+      'pt-BR': localizedProjectContentSchema.optional(),
+      en: localizedProjectContentSchema.optional(),
+    }),
+  })
+  .refine(
+    (data) =>
+      Boolean(data.translations['fr-CA']) ||
+      Boolean(data.translations['pt-BR']) ||
+      Boolean(data.translations.en),
+    {
+      message: 'At least one locale translation with title and content is required',
+      path: ['translations'],
+    },
+  );
+
 export type PostUpsertInput = z.infer<typeof postUpsertSchema>;
+export type ProjectHighlightInput = z.infer<typeof projectHighlightSchema>;
+export type ProjectUpsertInput = z.infer<typeof projectUpsertSchema>;
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;

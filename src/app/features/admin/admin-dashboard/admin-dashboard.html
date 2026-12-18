@@ -13,6 +13,7 @@
     <button
       type="button"
       class="tab-btn"
+      data-testid="tab-posts"
       [class.active]="activeTab() === 'posts'"
       (click)="selectTab('posts')"
     >
@@ -21,6 +22,16 @@
     <button
       type="button"
       class="tab-btn"
+      data-testid="tab-projects"
+      [class.active]="activeTab() === 'projects'"
+      (click)="selectTab('projects')"
+    >
+      {{ i18n.t().adminTabProjects }}
+    </button>
+    <button
+      type="button"
+      class="tab-btn"
+      data-testid="tab-profile"
       [class.active]="activeTab() === 'profile'"
       (click)="selectTab('profile')"
     >
@@ -50,6 +61,23 @@
         [posts]="posts()"
         (edit)="startEditPost($event)"
         (deleteConfirmed)="deletePost($event)"
+      />
+    </div>
+  } @else if (activeTab() === 'projects') {
+    <div class="admin-section">
+      <app-admin-project-editor
+        [editingProject]="editingProject()"
+        [saving]="saving()"
+        [resetCounter]="projectEditorResetCounter()"
+        (save)="saveProject($event)"
+        (validationError)="handleEditorValidationError()"
+        (cancelEdit)="cancelEditProject()"
+      />
+
+      <app-admin-project-list
+        [projects]="projects()"
+        (edit)="startEditProject($event)"
+        (deleteConfirmed)="deleteProject($event)"
       />
     </div>
   } @else {

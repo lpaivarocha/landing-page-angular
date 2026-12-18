@@ -5,6 +5,8 @@ import { routes } from './app.routes';
 import { RuntimeConfigService } from './core/services/runtime-config.service';
 import { CONTENT_PROVIDER } from './core/ports/content-provider.port';
 import { ApiContentProvider } from './core/adapters/api-content.provider';
+import { PROJECT_PROVIDER } from './core/ports/project-provider.port';
+import { ApiProjectProvider } from './core/adapters/api-project.provider';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -13,6 +15,10 @@ export const appConfig: ApplicationConfig = {
     {
       provide: CONTENT_PROVIDER,
       useClass: ApiContentProvider,
+    },
+    {
+      provide: PROJECT_PROVIDER,
+      useClass: ApiProjectProvider,
     },
     provideAppInitializer(() => inject(RuntimeConfigService).load()),
   ],

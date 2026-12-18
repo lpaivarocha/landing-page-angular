@@ -3,6 +3,7 @@ import { SupportedLocale } from '../models/locale.model';
 export interface UiTranslations {
   navAriaLabel: string;
   navPosts: string;
+  navProjects: string;
   navAbout: string;
   navAdmin: string;
   languageLabel: string;
@@ -20,6 +21,25 @@ export interface UiTranslations {
   postNotFoundTitle: string;
   postNotFoundDescription: string;
   postFallbackNotice: string;
+  projectsEyebrow: string;
+  projectsHeading: string;
+  projectsSubtitle: string;
+  projectsLoading: string;
+  projectsEmptyTitle: string;
+  projectsEmptyDescription: string;
+  projectsErrorTitle: string;
+  projectsErrorDescription: string;
+  projectReadCase: string;
+  projectBackToList: string;
+  projectGitHub: string;
+  projectViewGitHub: string;
+  projectLiveDemo: string;
+  projectNotFoundTitle: string;
+  projectNotFoundDescription: string;
+  projectStatusProduction: string;
+  projectStatusOpenSource: string;
+  projectStatusInProgress: string;
+  projectStatusArchived: string;
   aboutEyebrow: string;
   aboutHeading: string;
   aboutDefaultBio: string;
@@ -38,9 +58,12 @@ export interface UiTranslations {
   adminDashboardTitle: string;
   adminLogout: string;
   adminTabPosts: string;
+  adminTabProjects: string;
   adminTabProfile: string;
   adminNewPost: string;
   adminEditPost: string;
+  adminNewProject: string;
+  adminEditProject: string;
   adminSave: string;
   adminEdit: string;
   adminDelete: string;
@@ -61,6 +84,7 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
   'fr-CA': {
     navAriaLabel: 'Navigation principale',
     navPosts: 'Articles',
+    navProjects: 'Projets',
     navAbout: 'À propos',
     navAdmin: 'Admin',
     languageLabel: 'Langue',
@@ -79,6 +103,26 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     postNotFoundTitle: 'Article introuvable',
     postNotFoundDescription: 'Cet article n’existe pas ou a été déplacé.',
     postFallbackNotice: 'Affiché dans la langue disponible par défaut.',
+    projectsEyebrow: 'Projets',
+    projectsHeading: 'Systèmes, outils et expérimentations',
+    projectsSubtitle:
+      'Projets sélectionnés axés sur l’architecture propre, la sécurité, l’automatisation et l’ingénierie avec l’IA.',
+    projectsLoading: 'Chargement des projets...',
+    projectsEmptyTitle: 'Aucun projet publié pour le moment',
+    projectsEmptyDescription: 'De nouvelles études de cas techniques seront publiées bientôt.',
+    projectsErrorTitle: 'Impossible de charger les projets',
+    projectsErrorDescription: 'Une erreur est survenue. Veuillez réessayer plus tard.',
+    projectReadCase: 'Lire l’étude de cas',
+    projectBackToList: 'Retour aux projets',
+    projectGitHub: 'GitHub',
+    projectViewGitHub: 'Voir sur GitHub',
+    projectLiveDemo: 'Démo',
+    projectNotFoundTitle: 'Projet introuvable',
+    projectNotFoundDescription: 'Ce projet n’existe pas ou n’est pas encore publié.',
+    projectStatusProduction: 'Production',
+    projectStatusOpenSource: 'Open Source',
+    projectStatusInProgress: 'En cours',
+    projectStatusArchived: 'Archivé',
     aboutEyebrow: 'À propos',
     aboutHeading: 'Développeur logiciel & IA',
     aboutDefaultBio:
@@ -98,9 +142,12 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminDashboardTitle: 'Gestion du contenu',
     adminLogout: 'Déconnexion',
     adminTabPosts: 'Articles',
+    adminTabProjects: 'Projets',
     adminTabProfile: 'Profil',
     adminNewPost: 'Nouvel article',
     adminEditPost: 'Modifier l’article',
+    adminNewProject: 'Nouveau projet',
+    adminEditProject: 'Modifier le projet',
     adminSave: 'Enregistrer',
     adminEdit: 'Modifier',
     adminDelete: 'Supprimer',
@@ -119,6 +166,7 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
   'pt-BR': {
     navAriaLabel: 'Navegação principal',
     navPosts: 'Posts',
+    navProjects: 'Projetos',
     navAbout: 'Sobre mim',
     navAdmin: 'Admin',
     languageLabel: 'Idioma',
@@ -137,6 +185,26 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     postNotFoundTitle: 'Post não encontrado',
     postNotFoundDescription: 'Este post não existe ou foi removido.',
     postFallbackNotice: 'Exibido no idioma padrão disponível.',
+    projectsEyebrow: 'Projetos',
+    projectsHeading: 'Sistemas, ferramentas e experimentos',
+    projectsSubtitle:
+      'Projetos selecionados com foco em arquitetura limpa, segurança, automação e engenharia com IA.',
+    projectsLoading: 'Carregando projetos...',
+    projectsEmptyTitle: 'Nenhum projeto publicado ainda',
+    projectsEmptyDescription: 'Novos estudos de caso técnicos serão publicados em breve.',
+    projectsErrorTitle: 'Não foi possível carregar os projetos',
+    projectsErrorDescription: 'Ocorreu um erro ao buscar os projetos. Tente novamente em instantes.',
+    projectReadCase: 'Ler case study',
+    projectBackToList: 'Voltar para projetos',
+    projectGitHub: 'GitHub',
+    projectViewGitHub: 'Ver código no GitHub',
+    projectLiveDemo: 'Live Demo',
+    projectNotFoundTitle: 'Projeto não encontrado',
+    projectNotFoundDescription: 'Este projeto não existe ou ainda não foi publicado.',
+    projectStatusProduction: 'Production',
+    projectStatusOpenSource: 'Open Source',
+    projectStatusInProgress: 'Em andamento',
+    projectStatusArchived: 'Arquivado',
     aboutEyebrow: 'Sobre mim',
     aboutHeading: 'Desenvolvedor de Software & IA',
     aboutDefaultBio:
@@ -156,9 +224,12 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminDashboardTitle: 'Gestão de conteúdo',
     adminLogout: 'Sair',
     adminTabPosts: 'Posts',
+    adminTabProjects: 'Projetos',
     adminTabProfile: 'Perfil',
     adminNewPost: 'Novo post',
     adminEditPost: 'Editar post',
+    adminNewProject: 'Novo projeto',
+    adminEditProject: 'Editar projeto',
     adminSave: 'Salvar',
     adminEdit: 'Editar',
     adminDelete: 'Excluir',
@@ -177,6 +248,7 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
   en: {
     navAriaLabel: 'Main navigation',
     navPosts: 'Posts',
+    navProjects: 'Projects',
     navAbout: 'About',
     navAdmin: 'Admin',
     languageLabel: 'Language',
@@ -195,6 +267,26 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     postNotFoundTitle: 'Post not found',
     postNotFoundDescription: 'This post does not exist or may have been moved.',
     postFallbackNotice: 'Displayed in the default available language.',
+    projectsEyebrow: 'Projects',
+    projectsHeading: 'Systems, tools & experiments',
+    projectsSubtitle:
+      'Selected projects focused on clean architecture, security, automation, and AI-assisted engineering.',
+    projectsLoading: 'Loading projects...',
+    projectsEmptyTitle: 'No projects published yet',
+    projectsEmptyDescription: 'New technical case studies will be published soon.',
+    projectsErrorTitle: 'Could not load projects',
+    projectsErrorDescription: 'An error occurred while loading projects. Please try again later.',
+    projectReadCase: 'Read case study',
+    projectBackToList: 'Back to projects',
+    projectGitHub: 'GitHub',
+    projectViewGitHub: 'View on GitHub',
+    projectLiveDemo: 'Live Demo',
+    projectNotFoundTitle: 'Project not found',
+    projectNotFoundDescription: 'This project does not exist or is not published yet.',
+    projectStatusProduction: 'Production',
+    projectStatusOpenSource: 'Open Source',
+    projectStatusInProgress: 'In Progress',
+    projectStatusArchived: 'Archived',
     aboutEyebrow: 'About',
     aboutHeading: 'Software & AI Developer',
     aboutDefaultBio:
@@ -214,9 +306,12 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     adminDashboardTitle: 'Content management',
     adminLogout: 'Sign out',
     adminTabPosts: 'Posts',
+    adminTabProjects: 'Projects',
     adminTabProfile: 'Profile',
     adminNewPost: 'New post',
     adminEditPost: 'Edit post',
+    adminNewProject: 'New project',
+    adminEditProject: 'Edit project',
     adminSave: 'Save',
     adminEdit: 'Edit',
     adminDelete: 'Delete',
