@@ -70,6 +70,23 @@ if ! docker compose version >/dev/null 2>&1; then
   exit 1
 fi
 
+if [[ ! -f /etc/docker/daemon.json ]]; then
+  echo "==> Configuring default Docker log rotation (/etc/docker/daemon.json)..."
+  install -d -m 0755 /etc/docker
+  cat <<'EOF' >/etc/docker/daemon.json
+{
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  }
+}
+EOF
+  if systemctl is-active --quiet docker; then
+    systemctl restart docker
+  fi
+fi
+
 systemctl enable --now docker
 
 echo "==> Configuring UFW firewall (SSH ${SSH_PORT}, HTTP 80, HTTPS 443)..."

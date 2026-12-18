@@ -4,6 +4,17 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '.githooks/**'
+      - '.gitignore'
+      - '.gitattributes'
+      - '.env.example'
+      - 'deploy/.env.example'
+      - 'deploy/vps-bootstrap.sh'
+      - 'proxy.conf.json'
+      - '.github/workflows/pr-branch-check.yml'
   pull_request:
     branches:
       - main
@@ -273,7 +284,7 @@ jobs:
           fi
 
           docker compose up -d --force-recreate --no-deps caddy
-          docker image prune -f >/dev/null
+          docker image prune -af --filter "until=168h" >/dev/null
           REMOTE_SCRIPT
 
       - name: Verify external HTTPS endpoint from runner

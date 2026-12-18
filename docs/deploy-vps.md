@@ -41,7 +41,7 @@ ssh -t <SEU_USUARIO_VPS>@<IP_DA_VPS> \
 ```
 
 O que o script faz (de forma idempotente):
-1. Instala **Docker Engine** e **Docker Compose plugin**.
+1. Instala **Docker Engine** e **Docker Compose plugin** e configura rotação padrão de logs em `/etc/docker/daemon.json` (`10m` × `3` arquivos, se o arquivo ainda não existir).
 2. Configura o firewall **UFW** permitindo apenas SSH (`22/tcp`), HTTP (`80/tcp`) e HTTPS (`443/tcp` e `443/udp`).
 3. Cria o usuário de menor privilégio **`deploy`** no grupo `docker` e o diretório `/opt/landing-page` (`chmod 750`).
 4. Registra a chave pública do GitHub Actions em `/home/deploy/.ssh/authorized_keys` (`chmod 600`).
@@ -79,13 +79,13 @@ Cadastre os **Secrets** obrigatórios no ambiente `production`:
 ---
 
 ## 5. Executar e Validar o Deploy
-- **Automático:** faça merge de um PR na branch `main`.
+- **Automático:** faça merge de um PR na branch `main` (alterações apenas em `docs/`, arquivos `*.md`, hooks ou arquivos locais de dev são ignoradas via `paths-ignore` no `push`, evitando rebuild/deploy desnecessário na VPS).
 - **Manual:** vá em **Actions → CI & Deploy to VPS → Run workflow**.
 
 O workflow executará automaticamente:
-1. `verify`: testes e build da API (`api/`) + testes Angular + testes de contrato do deploy + build Angular.
+1. `verify`: testes e build da API (`api/`) + testes Angular + testes de contrato do deploy + build Angular (roda em todos os PRs e pushes elegíveis).
 2. `build-and-push`: build Docker multi-stage e push no `ghcr.io` das imagens `app` e `api`.
-3. `deploy`: envia `docker-compose.yml`, `Caddyfile` e `.env` (`chmod 600`) para `/opt/landing-page`, sobe os containers (`app`, `api`, `caddy`) e valida `https://<APP_DOMAIN>/api/health`.
+3. `deploy`: envia `docker-compose.yml`, `Caddyfile`, `.env` e `.api.env` (`chmod 600`) para `/opt/landing-page`, sobe os containers (`app`, `api`, `caddy`) com rotação de logs (`10m` × `3`), limpa imagens sem uso com mais de 7 dias (`docker image prune -af --filter "until=168h"`) e valida `https://<APP_DOMAIN>/api/health`.
 
 ### Comandos úteis de diagnóstico e backup SQLite na VPS
 ```bash
