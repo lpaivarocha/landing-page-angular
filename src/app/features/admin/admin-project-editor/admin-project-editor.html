@@ -1,0 +1,162 @@
+<div class="section-bar">
+  <h2>{{ editingProject() ? i18n.t().adminEditProject : i18n.t().adminNewProject }}</h2>
+  @if (editingProject()) {
+    <button type="button" class="btn-secondary" (click)="cancelEdit.emit()">
+      + {{ i18n.t().adminNewProject }}
+    </button>
+  }
+</div>
+
+<form class="admin-form card" data-testid="admin-project-form" (ngSubmit)="submit()">
+  <div class="form-row">
+    <label class="field">
+      <span>Slug</span>
+      <input
+        type="text"
+        name="projectSlug"
+        placeholder="my-awesome-project"
+        required
+        [(ngModel)]="projectSlug"
+      />
+    </label>
+
+    <label class="field">
+      <span>Status</span>
+      <select name="publishStatus" [(ngModel)]="publishStatus">
+        <option value="draft">draft</option>
+        <option value="published">published</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Project Lifecycle</span>
+      <select name="lifecycleStatus" [(ngModel)]="lifecycleStatus">
+        <option value="production">production</option>
+        <option value="open-source">open-source</option>
+        <option value="in-progress">in-progress</option>
+        <option value="archived">archived</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="form-row">
+    <label class="field">
+      <span>Year</span>
+      <input type="number" name="projectYear" min="2000" max="2100" required [(ngModel)]="projectYear" />
+    </label>
+
+    <label class="field">
+      <span>Sort Order</span>
+      <input type="number" name="sortOrder" required [(ngModel)]="sortOrder" />
+    </label>
+  </div>
+
+  <div class="form-row">
+    <label class="field">
+      <span>GitHub / Repo URL (https://)</span>
+      <input
+        type="url"
+        name="repoUrl"
+        placeholder="https://github.com/user/repo"
+        [(ngModel)]="repoUrl"
+      />
+    </label>
+
+    <label class="field">
+      <span>Demo URL (https://)</span>
+      <input
+        type="url"
+        name="demoUrl"
+        placeholder="https://demo.example.com"
+        [(ngModel)]="demoUrl"
+      />
+    </label>
+  </div>
+
+  <label class="field">
+    <span>Cover Image URL (https://)</span>
+    <input
+      type="url"
+      name="coverImageUrl"
+      placeholder="https://raw.githubusercontent.com/.../cover.png"
+      [(ngModel)]="coverImageUrl"
+    />
+  </label>
+
+  <label class="field">
+    <span>Tech Stack (comma-separated, max 10)</span>
+    <input
+      type="text"
+      name="techStack"
+      placeholder="Angular 22, Fastify, SQLite, Docker"
+      [(ngModel)]="techStackText"
+    />
+  </label>
+
+  <div class="locale-tabs">
+    @for (loc of locales; track loc) {
+      <button
+        type="button"
+        class="tab-btn"
+        [attr.data-testid]="'project-locale-tab-' + loc"
+        [class.active]="editorLocale() === loc"
+        (click)="selectEditorLocale(loc)"
+      >
+        {{ loc.toUpperCase() }}
+      </button>
+    }
+  </div>
+
+  <label class="field">
+    <span>Title ({{ editorLocale() }})</span>
+    <input
+      type="text"
+      name="projectTitle"
+      [(ngModel)]="translations[editorLocale()].title"
+    />
+  </label>
+
+  <label class="field">
+    <span>Summary ({{ editorLocale() }})</span>
+    <input
+      type="text"
+      name="projectSummary"
+      [(ngModel)]="translations[editorLocale()].summary"
+    />
+  </label>
+
+  <label class="field">
+    <span>Highlights ({{ editorLocale() }} — up to 4 lines, format: Label: Value)</span>
+    <textarea
+      name="projectHighlights"
+      rows="4"
+      placeholder="Stack: Angular + Fastify&#10;Security: CSP + TOTP 2FA"
+      [(ngModel)]="translations[editorLocale()].highlightsText"
+    ></textarea>
+  </label>
+
+  <div class="editor-grid">
+    <label class="field">
+      <span>Markdown ({{ editorLocale() }})</span>
+      <textarea
+        name="projectContent"
+        rows="10"
+        [ngModel]="translations[editorLocale()].content"
+        (ngModelChange)="updateCurrentContent($event)"
+      ></textarea>
+    </label>
+
+    <div class="preview-box">
+      <span class="preview-label">Preview</span>
+      <div
+        class="markdown-content"
+        data-testid="project-markdown-preview"
+        [innerHTML]="previewHtml()"
+      ></div>
+    </div>
+  </div>
+
+  <button type="submit" class="btn-primary" [disabled]="saving()">
+    {{ saving() ? '...' : i18n.t().adminSave }}
+  </button>
+</form>

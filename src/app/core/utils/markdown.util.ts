@@ -33,6 +33,21 @@ function sanitizeLinkUrl(rawUrl: string): string | null {
   }
 }
 
+function sanitizeHttpsImageUrl(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || /[\s"'<>]/.test(trimmed)) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+const STANDALONE_IMAGE_REGEX = /^!\[([^\]]*)\]\((.+)\)$/;
+
 function formatInline(escapedText: string): string {
   const tokens: string[] = [];
   const stash = (html: string): string => {
@@ -104,6 +119,23 @@ export function renderMarkdownToSafeHtml(markdown: string): string {
       continue;
     }
 
+    const imageMatch = STANDALONE_IMAGE_REGEX.exec(trimmed);
+    if (imageMatch) {
+      const rawAlt = imageMatch[1].trim();
+      const safeSrc = sanitizeHttpsImageUrl(imageMatch[2]);
+      if (safeSrc) {
+        const escapedAlt = escapeHtml(rawAlt);
+        const caption = escapedAlt ? `<figcaption>${escapedAlt}</figcaption>` : '';
+        htmlParts.push(
+          `<figure class="md-figure"><img src="${escapeHtml(safeSrc)}" alt="${escapedAlt}" loading="lazy" decoding="async">${caption}</figure>`,
+        );
+      } else if (rawAlt) {
+        htmlParts.push(`<p>${escapeHtml(rawAlt)}</p>`);
+      }
+      index++;
+      continue;
+    }
+
     const headingMatch = /^(#{1,3})\s+(.+)$/.exec(trimmed);
     if (headingMatch) {
       const level = headingMatch[1].length;
@@ -151,6 +183,7 @@ export function renderMarkdownToSafeHtml(markdown: string): string {
       if (
         !nextTrimmed ||
         /^```/.test(nextTrimmed) ||
+        STANDALONE_IMAGE_REGEX.test(nextTrimmed) ||
         /^#{1,3}\s+/.test(nextTrimmed) ||
         /^>\s?/.test(nextTrimmed) ||
         /^[-*]\s+/.test(nextTrimmed) ||

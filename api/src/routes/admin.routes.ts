@@ -3,9 +3,14 @@ import type { ApiConfig } from '../config.js';
 import { buildRequireAuth } from '../auth/session.js';
 import { requireSameOrigin } from '../auth/origin.js';
 import { PostsRepository, SlugConflictError } from '../db/posts.repository.js';
+import type { ProjectsRepository } from '../db/projects.repository.js';
 import type { ProfileRepository } from '../db/profile.repository.js';
 import type { RevokedSessionsRepository } from '../db/revoked-sessions.repository.js';
-import { postUpsertSchema, profileUpdateSchema } from '../schemas/cms.schemas.js';
+import {
+  postUpsertSchema,
+  profileUpdateSchema,
+  projectUpsertSchema,
+} from '../schemas/cms.schemas.js';
 
 function parseId(raw: string): number | null {
   if (!/^\d+$/.test(raw)) {
@@ -20,6 +25,7 @@ export function registerAdminRoutes(
   deps: {
     config: ApiConfig;
     postsRepo: PostsRepository;
+    projectsRepo: ProjectsRepository;
     profileRepo: ProfileRepository;
     revokedSessionsRepo: RevokedSessionsRepository;
   },
@@ -116,6 +122,82 @@ export function registerAdminRoutes(
       }
 
       return deps.profileRepo.upsert(parsed.data);
+    });
+
+    scoped.get('/api/admin/projects', async () => {
+      return deps.projectsRepo.listAll();
+    });
+
+    scoped.get<{ Params: { id: string } }>('/api/admin/projects/:id', async (request, reply) => {
+      const id = parseId(request.params.id);
+      if (id === null) {
+        return reply.code(400).send({ error: 'Invalid project id' });
+      }
+      const project = deps.projectsRepo.getById(id);
+      if (!project) {
+        return reply.code(404).send({ error: 'Project not found' });
+      }
+      return project;
+    });
+
+    scoped.post('/api/admin/projects', async (request, reply) => {
+      const parsed = projectUpsertSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: 'Validation failed',
+          details: parsed.error.flatten(),
+        });
+      }
+
+      try {
+        const created = deps.projectsRepo.create(parsed.data);
+        return reply.code(201).send(created);
+      } catch (err) {
+        if (err instanceof SlugConflictError) {
+          return reply.code(409).send({ error: err.message });
+        }
+        throw err;
+      }
+    });
+
+    scoped.put<{ Params: { id: string } }>('/api/admin/projects/:id', async (request, reply) => {
+      const id = parseId(request.params.id);
+      if (id === null) {
+        return reply.code(400).send({ error: 'Invalid project id' });
+      }
+
+      const parsed = projectUpsertSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: 'Validation failed',
+          details: parsed.error.flatten(),
+        });
+      }
+
+      try {
+        const updated = deps.projectsRepo.update(id, parsed.data);
+        if (!updated) {
+          return reply.code(404).send({ error: 'Project not found' });
+        }
+        return updated;
+      } catch (err) {
+        if (err instanceof SlugConflictError) {
+          return reply.code(409).send({ error: err.message });
+        }
+        throw err;
+      }
+    });
+
+    scoped.delete<{ Params: { id: string } }>('/api/admin/projects/:id', async (request, reply) => {
+      const id = parseId(request.params.id);
+      if (id === null) {
+        return reply.code(400).send({ error: 'Invalid project id' });
+      }
+      const deleted = deps.projectsRepo.delete(id);
+      if (!deleted) {
+        return reply.code(404).send({ error: 'Project not found' });
+      }
+      return reply.code(204).send();
     });
   });
 }

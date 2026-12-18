@@ -205,6 +205,28 @@ button {
   background: transparent;
 }
 
+.markdown-content .md-figure {
+  margin: 0.5rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.markdown-content .md-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.markdown-content .md-figure figcaption {
+  padding: 0.55rem 0.9rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+
 .admin-login {
   max-width: 420px;
   margin: 2rem auto;

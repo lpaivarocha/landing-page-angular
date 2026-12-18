@@ -52,4 +52,44 @@ describe('renderMarkdownToSafeHtml (AC-06)', () => {
     expect(html).toContain('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;');
     expect(html).toContain('Click me');
   });
+
+  it('renders standalone HTTPS markdown images inside <figure> with lazy loading and optional <figcaption>', () => {
+    const md = [
+      '![Architecture Diagram](https://example.com/arch.svg)',
+      '',
+      '![](https://example.com/cover.png)',
+    ].join('\n');
+
+    const html = renderMarkdownToSafeHtml(md);
+
+    expect(html).toContain(
+      '<figure class="md-figure"><img src="https://example.com/arch.svg" alt="Architecture Diagram" loading="lazy" decoding="async"><figcaption>Architecture Diagram</figcaption></figure>',
+    );
+    expect(html).toContain(
+      '<figure class="md-figure"><img src="https://example.com/cover.png" alt="" loading="lazy" decoding="async"></figure>',
+    );
+  });
+
+  it('blocks non-HTTPS image URLs and escapes XSS payloads in image alt text', () => {
+    const md = [
+      '![HTTP](http://example.com/insecure.png)',
+      '![JS](javascript:alert(1))',
+      '![](javascript:alert(2))',
+      '![Quote](https://example.com/a.png" onerror="alert(1))',
+      '![Data](data:image/svg+xml,<svg onload=alert(1)>)',
+      '![<script>x</script>" onerror="alert(1)](https://example.com/safe.png)',
+    ].join('\n\n');
+
+    const html = renderMarkdownToSafeHtml(md);
+
+    expect(html).not.toContain('http://example.com/insecure.png');
+    expect(html).not.toContain('javascript:');
+    expect(html).not.toContain('data:image/svg+xml');
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('onerror="alert(1)"');
+    expect(html).toContain(
+      'alt="&lt;script&gt;x&lt;/script&gt;&quot; onerror=&quot;alert(1)"',
+    );
+    expect(html).toContain('src="https://example.com/safe.png"');
+  });
 });

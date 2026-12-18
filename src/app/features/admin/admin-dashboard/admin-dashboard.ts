@@ -1,18 +1,25 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { AdminApiService, PostUpsertPayload } from '../../../core/services/admin-api.service';
+import {
+  AdminApiService,
+  PostUpsertPayload,
+  ProjectUpsertPayload,
+} from '../../../core/services/admin-api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { RuntimeConfigService } from '../../../core/services/runtime-config.service';
 import { I18nService } from '../../../core/services/i18n.service';
 import { UiTranslations } from '../../../core/i18n/translations';
 import { AdminPostRecord } from '../../../core/models/post.model';
+import { AdminProjectRecord } from '../../../core/models/project.model';
 import { ProfileConfig } from '../../../core/models/profile-config.model';
 import { AdminPostEditorComponent } from '../admin-post-editor/admin-post-editor';
 import { AdminPostListComponent } from '../admin-post-list/admin-post-list';
+import { AdminProjectEditorComponent } from '../admin-project-editor/admin-project-editor';
+import { AdminProjectListComponent } from '../admin-project-list/admin-project-list';
 import { AdminProfileFormComponent } from '../admin-profile-form/admin-profile-form';
 
-type AdminTab = 'posts' | 'profile';
+type AdminTab = 'posts' | 'projects' | 'profile';
 
 function extractFirstValidationMessage(errorBody: unknown): string | null {
   if (!errorBody || typeof errorBody !== 'object') {
@@ -60,7 +67,13 @@ export function resolveAdminErrorMessage(err: unknown, t: UiTranslations): strin
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [AdminPostEditorComponent, AdminPostListComponent, AdminProfileFormComponent],
+  imports: [
+    AdminPostEditorComponent,
+    AdminPostListComponent,
+    AdminProjectEditorComponent,
+    AdminProjectListComponent,
+    AdminProfileFormComponent,
+  ],
   templateUrl: './admin-dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -75,12 +88,15 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly posts = signal<AdminPostRecord[]>([]);
   protected readonly editingPost = signal<AdminPostRecord | null>(null);
   protected readonly editorResetCounter = signal(0);
+  protected readonly projects = signal<AdminProjectRecord[]>([]);
+  protected readonly editingProject = signal<AdminProjectRecord | null>(null);
+  protected readonly projectEditorResetCounter = signal(0);
   protected readonly saving = signal(false);
   protected readonly feedbackMessage = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.loadPosts(), this.runtimeConfig.refresh()]);
+    await Promise.all([this.loadPosts(), this.loadProjects(), this.runtimeConfig.refresh()]);
   }
 
   protected selectTab(tab: AdminTab): void {
@@ -149,6 +165,61 @@ export class AdminDashboardComponent implements OnInit {
     }
   }
 
+  protected startEditProject(project: AdminProjectRecord): void {
+    this.editingProject.set(project);
+    this.projectEditorResetCounter.update((c) => c + 1);
+    this.feedbackMessage.set(null);
+    this.errorMessage.set(null);
+  }
+
+  protected cancelEditProject(): void {
+    this.editingProject.set(null);
+    this.projectEditorResetCounter.update((c) => c + 1);
+  }
+
+  protected async saveProject(payload: ProjectUpsertPayload): Promise<void> {
+    this.saving.set(true);
+    this.feedbackMessage.set(null);
+    this.errorMessage.set(null);
+
+    try {
+      const current = this.editingProject();
+      if (current !== null) {
+        await this.adminApi.updateProject(current.id, payload);
+      } else {
+        await this.adminApi.createProject(payload);
+      }
+      const reloaded = await this.loadProjects();
+      if (reloaded) {
+        this.editingProject.set(null);
+        this.projectEditorResetCounter.update((c) => c + 1);
+        this.feedbackMessage.set(this.i18n.t().adminSaved);
+      }
+    } catch (err) {
+      await this.handleApiError(err);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected async deleteProject(project: AdminProjectRecord): Promise<void> {
+    this.feedbackMessage.set(null);
+    this.errorMessage.set(null);
+    try {
+      await this.adminApi.deleteProject(project.id);
+      if (this.editingProject()?.id === project.id) {
+        this.editingProject.set(null);
+        this.projectEditorResetCounter.update((c) => c + 1);
+      }
+      const reloaded = await this.loadProjects();
+      if (reloaded) {
+        this.feedbackMessage.set(this.i18n.t().adminSaved);
+      }
+    } catch (err) {
+      await this.handleApiError(err);
+    }
+  }
+
   protected async saveProfile(profile: ProfileConfig): Promise<void> {
     this.saving.set(true);
     this.feedbackMessage.set(null);
@@ -173,6 +244,16 @@ export class AdminDashboardComponent implements OnInit {
   private async loadPosts(): Promise<boolean> {
     try {
       this.posts.set(await this.adminApi.listPosts());
+      return true;
+    } catch (err) {
+      await this.handleApiError(err);
+      return false;
+    }
+  }
+
+  private async loadProjects(): Promise<boolean> {
+    try {
+      this.projects.set(await this.adminApi.listProjects());
       return true;
     } catch (err) {
       await this.handleApiError(err);

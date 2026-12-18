@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { DatabaseSync } from 'node:sqlite';
 import type { PostsRepository } from '../db/posts.repository.js';
+import type { ProjectsRepository } from '../db/projects.repository.js';
 import type { ProfileRepository } from '../db/profile.repository.js';
 
 export function registerPublicRoutes(
@@ -8,6 +9,7 @@ export function registerPublicRoutes(
   deps: {
     db: DatabaseSync;
     postsRepo: PostsRepository;
+    projectsRepo: ProjectsRepository;
     profileRepo: ProfileRepository;
   },
 ): void {
@@ -37,5 +39,19 @@ export function registerPublicRoutes(
   app.get('/api/profile', async (_request, reply) => {
     reply.header('Cache-Control', 'no-cache');
     return deps.profileRepo.get();
+  });
+
+  app.get('/api/projects', async (_request, reply) => {
+    reply.header('Cache-Control', 'no-cache');
+    return deps.projectsRepo.listPublished();
+  });
+
+  app.get<{ Params: { slug: string } }>('/api/projects/:slug', async (request, reply) => {
+    const project = deps.projectsRepo.getPublishedBySlug(request.params.slug);
+    if (!project) {
+      return reply.code(404).send({ error: 'Project not found' });
+    }
+    reply.header('Cache-Control', 'no-cache');
+    return project;
   });
 }

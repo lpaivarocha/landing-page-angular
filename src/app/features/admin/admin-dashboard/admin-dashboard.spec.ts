@@ -7,6 +7,7 @@ import { AdminApiService } from '../../../core/services/admin-api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { RuntimeConfigService } from '../../../core/services/runtime-config.service';
 import { AdminPostRecord } from '../../../core/models/post.model';
+import { AdminProjectRecord } from '../../../core/models/project.model';
 import { EMPTY_PROFILE_CONFIG } from '../../../core/models/profile-config.model';
 
 describe('AdminDashboardComponent (AC-07)', () => {
@@ -43,6 +44,10 @@ describe('AdminDashboardComponent (AC-07)', () => {
             createPost: vi.fn(),
             updatePost: vi.fn(),
             deletePost,
+            listProjects: vi.fn().mockResolvedValue([]),
+            createProject: vi.fn(),
+            updateProject: vi.fn(),
+            deleteProject: vi.fn(),
             updateProfile,
           },
         },
@@ -166,6 +171,10 @@ describe('AdminDashboardComponent (AC-07)', () => {
             createPost,
             updatePost: vi.fn(),
             deletePost: vi.fn(),
+            listProjects: vi.fn().mockResolvedValue([]),
+            createProject: vi.fn(),
+            updateProject: vi.fn(),
+            deleteProject: vi.fn(),
             updateProfile: vi.fn().mockResolvedValue(EMPTY_PROFILE_CONFIG),
           },
         },
@@ -242,6 +251,10 @@ describe('AdminDashboardComponent (AC-07)', () => {
             createPost: vi.fn(),
             updatePost: vi.fn(),
             deletePost: vi.fn(),
+            listProjects: vi.fn().mockResolvedValue([]),
+            createProject: vi.fn(),
+            updateProject: vi.fn(),
+            deleteProject: vi.fn(),
             updateProfile,
           },
         },
@@ -271,8 +284,10 @@ describe('AdminDashboardComponent (AC-07)', () => {
     fixture.detectChanges();
 
     // Switch to Profile tab
-    const tabButtons = fixture.nativeElement.querySelectorAll('.admin-tabs .tab-btn') as NodeListOf<HTMLButtonElement>;
-    tabButtons[1].click();
+    const profileTabBtn = fixture.nativeElement.querySelector(
+      '[data-testid="tab-profile"]',
+    ) as HTMLButtonElement;
+    profileTabBtn.click();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -320,5 +335,211 @@ describe('AdminDashboardComponent (AC-07)', () => {
     );
     expect(refresh).toHaveBeenCalledTimes(3);
     expect(fixture.nativeElement.querySelector('[data-testid="admin-feedback"]')).toBeTruthy();
+  });
+
+  it('AC-07: manages projects via Projects tab (create with highlights, edit, and two-step delete)', async () => {
+    const sampleProjects: AdminProjectRecord[] = [
+      {
+        id: 10,
+        slug: 'existing-project',
+        status: 'published',
+        projectStatus: 'production',
+        year: 2026,
+        sortOrder: 1,
+        repoUrl: 'https://github.com/example/existing-project',
+        techStack: ['Angular 22', 'Fastify'],
+        translations: {
+          en: {
+            title: 'Existing Project',
+            summary: 'Summary EN',
+            content: '## Overview',
+            highlights: [{ label: 'Stack', value: 'Angular' }],
+          },
+        },
+        createdAt: '2026-12-18T00:00:00Z',
+        updatedAt: '2026-12-18T00:00:00Z',
+      },
+    ];
+
+    const listProjects = vi.fn().mockResolvedValue(sampleProjects);
+    const createProject = vi.fn().mockResolvedValue(sampleProjects[0]);
+    const updateProject = vi.fn().mockResolvedValue(sampleProjects[0]);
+    const deleteProject = vi.fn().mockResolvedValue(undefined);
+
+    await TestBed.configureTestingModule({
+      imports: [AdminDashboardComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AdminApiService,
+          useValue: {
+            listPosts: vi.fn().mockResolvedValue([]),
+            createPost: vi.fn(),
+            updatePost: vi.fn(),
+            deletePost: vi.fn(),
+            listProjects,
+            createProject,
+            updateProject,
+            deleteProject,
+            updateProfile: vi.fn().mockResolvedValue(EMPTY_PROFILE_CONFIG),
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: { logout: vi.fn().mockResolvedValue(undefined) },
+        },
+        {
+          provide: RuntimeConfigService,
+          useValue: { config: signal(EMPTY_PROFILE_CONFIG), refresh: vi.fn().mockResolvedValue(undefined) },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AdminDashboardComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const projectsTabBtn = fixture.nativeElement.querySelector(
+      '[data-testid="tab-projects"]',
+    ) as HTMLButtonElement;
+    projectsTabBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(listProjects).toHaveBeenCalled();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="admin-projects-list"]')?.textContent,
+    ).toContain('existing-project');
+
+    const slugInput = fixture.nativeElement.querySelector(
+      'input[name="projectSlug"]',
+    ) as HTMLInputElement;
+    const repoInput = fixture.nativeElement.querySelector(
+      'input[name="repoUrl"]',
+    ) as HTMLInputElement;
+    const stackInput = fixture.nativeElement.querySelector(
+      'input[name="techStack"]',
+    ) as HTMLInputElement;
+    const titleInput = fixture.nativeElement.querySelector(
+      'input[name="projectTitle"]',
+    ) as HTMLInputElement;
+    const highlightsInput = fixture.nativeElement.querySelector(
+      'textarea[name="projectHighlights"]',
+    ) as HTMLTextAreaElement;
+    const contentInput = fixture.nativeElement.querySelector(
+      'textarea[name="projectContent"]',
+    ) as HTMLTextAreaElement;
+    const form = fixture.nativeElement.querySelector(
+      '[data-testid="admin-project-form"]',
+    ) as HTMLFormElement;
+
+    slugInput.value = 'new-project';
+    slugInput.dispatchEvent(new Event('input'));
+    repoInput.value = 'https://github.com/example/new-project';
+    repoInput.dispatchEvent(new Event('input'));
+    stackInput.value = 'Node.js, AI-TDD';
+    stackInput.dispatchEvent(new Event('input'));
+    titleInput.value = 'New Project';
+    titleInput.dispatchEvent(new Event('input'));
+    highlightsInput.value = 'Tracks: Fast / Light / Full\nQuality: AI-TDD';
+    highlightsInput.dispatchEvent(new Event('input'));
+    contentInput.value = '## Flow\n\nDetails';
+    contentInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(createProject).toHaveBeenCalledWith(
+      expect.objectContaining({
+        slug: 'new-project',
+        repoUrl: 'https://github.com/example/new-project',
+        techStack: ['Node.js', 'AI-TDD'],
+        translations: expect.objectContaining({
+          en: expect.objectContaining({
+            title: 'New Project',
+            highlights: [
+              { label: 'Tracks', value: 'Fast / Light / Full' },
+              { label: 'Quality', value: 'AI-TDD' },
+            ],
+          }),
+        }),
+      }),
+    );
+
+    // Invalid highlights format (missing ':') emits validation error and does not call API
+    highlightsInput.value = 'Invalid line without colon';
+    highlightsInput.dispatchEvent(new Event('input'));
+    titleInput.value = 'Bad HL';
+    titleInput.dispatchEvent(new Event('input'));
+    contentInput.value = 'Body';
+    contentInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(createProject).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.querySelector('[data-testid="admin-error"]')).toBeTruthy();
+
+    // Edit existing project: hydrates fields and calls updateProject on submit
+    const editProjBtn = fixture.nativeElement.querySelector(
+      '[data-testid="admin-projects-list"] .btn-secondary',
+    ) as HTMLButtonElement;
+    editProjBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(slugInput.value).toBe('existing-project');
+    expect(highlightsInput.value).toBe('Stack: Angular');
+
+    titleInput.value = 'Updated Existing Project';
+    titleInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(updateProject).toHaveBeenCalledWith(
+      10,
+      expect.objectContaining({
+        slug: 'existing-project',
+        translations: expect.objectContaining({
+          en: expect.objectContaining({ title: 'Updated Existing Project' }),
+        }),
+      }),
+    );
+
+    // Two-step delete confirmation: Cancel must not call API, Confirm must call API
+    const reqDelBtn = fixture.nativeElement.querySelector(
+      '[data-testid="request-delete-project-btn"]',
+    ) as HTMLButtonElement;
+    reqDelBtn.click();
+    fixture.detectChanges();
+    expect(deleteProject).not.toHaveBeenCalled();
+
+    const cancelDelBtn = fixture.nativeElement.querySelector(
+      '[data-testid="cancel-delete-project-btn"]',
+    ) as HTMLButtonElement;
+    cancelDelBtn.click();
+    fixture.detectChanges();
+    expect(deleteProject).not.toHaveBeenCalled();
+
+    const reqDelBtnAgain = fixture.nativeElement.querySelector(
+      '[data-testid="request-delete-project-btn"]',
+    ) as HTMLButtonElement;
+    reqDelBtnAgain.click();
+    fixture.detectChanges();
+
+    const confirmDelBtn = fixture.nativeElement.querySelector(
+      '[data-testid="confirm-delete-project-btn"]',
+    ) as HTMLButtonElement;
+    confirmDelBtn.click();
+    await fixture.whenStable();
+    expect(deleteProject).toHaveBeenCalledWith(10);
   });
 });
