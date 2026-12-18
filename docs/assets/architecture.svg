@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 280" width="800" height="280" role="img" aria-labelledby="title desc">
+  <title id="title">VPS Architecture — landing-page-angular</title>
+  <desc id="desc">Browser connects via HTTPS to Caddy reverse proxy, which routes public traffic to Angular 22 on unprivileged Nginx port 8080 and /api traffic to Fastify API port 3000 backed by SQLite in WAL mode.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7aa2f7" />
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="800" height="280" rx="12" fill="#0b0d10" />
+
+  <!-- Header label -->
+  <text x="28" y="34" fill="#7aa2f7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" letter-spacing="1.5">VPS DOCKER COMPOSE ARCHITECTURE</text>
+  <text x="772" y="34" text-anchor="end" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">TLS · CSP · ZERO PAID DEPS</text>
+
+  <!-- Internal Docker Network Frame -->
+  <rect x="218" y="54" width="554" height="202" rx="12" fill="#12161c" stroke="#232a35" stroke-width="1.5" stroke-dasharray="5 5" />
+  <text x="234" y="76" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">docker network: internal (no public app/api ports)</text>
+
+  <!-- Node 1: Browser -->
+  <rect x="28" y="114" width="136" height="82" rx="10" fill="#12161c" stroke="#344055" stroke-width="1.5" />
+  <text x="96" y="148" text-anchor="middle" fill="#e6ebf2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600">Browser</text>
+  <text x="96" y="168" text-anchor="middle" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">HTTPS · Strict CSP</text>
+  <text x="96" y="184" text-anchor="middle" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">PT · FR · EN</text>
+
+  <!-- Arrow: Browser -> Caddy -->
+  <line x1="164" y1="155" x2="232" y2="155" stroke="#7aa2f7" stroke-width="1.75" marker-end="url(#arrow-accent)" />
+  <text x="198" y="145" text-anchor="middle" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">:443</text>
+
+  <!-- Node 2: Caddy -->
+  <rect x="240" y="114" width="142" height="82" rx="10" fill="#181e26" stroke="#7aa2f7" stroke-width="1.75" />
+  <text x="311" y="146" text-anchor="middle" fill="#e6ebf2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600">Caddy</text>
+  <text x="311" y="166" text-anchor="middle" fill="#7aa2f7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Auto TLS + Proxy</text>
+  <text x="311" y="182" text-anchor="middle" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">HSTS · CSP · gzip</text>
+
+  <!-- Arrows: Caddy -> Angular & Fastify -->
+  <path d="M 382 140 C 408 140, 412 124, 438 124" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)" />
+  <text x="410" y="116" text-anchor="middle" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">/*</text>
+
+  <path d="M 382 170 C 408 170, 412 204, 438 204" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)" />
+  <text x="410" y="218" text-anchor="middle" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">/api/*</text>
+
+  <!-- Node 3: Angular 22 (app) -->
+  <rect x="446" y="88" width="158" height="68" rx="10" fill="#181e26" stroke="#344055" stroke-width="1.5" />
+  <text x="525" y="116" text-anchor="middle" fill="#e6ebf2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="600">Angular 22</text>
+  <text x="525" y="134" text-anchor="middle" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">nginx-unpriv :8080</text>
+  <text x="525" y="148" text-anchor="middle" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">Signals · /admin lazy</text>
+
+  <!-- Node 4: Fastify API -->
+  <rect x="446" y="172" width="158" height="68" rx="10" fill="#181e26" stroke="#344055" stroke-width="1.5" />
+  <text x="525" y="200" text-anchor="middle" fill="#e6ebf2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="600">Fastify API</text>
+  <text x="525" y="218" text-anchor="middle" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Node 22 · Zod :3000</text>
+  <text x="525" y="232" text-anchor="middle" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">scrypt · jti · TOTP 2FA</text>
+
+  <!-- Arrow: Fastify -> SQLite -->
+  <line x1="604" y1="206" x2="634" y2="206" stroke="#86efac" stroke-width="1.5" marker-end="url(#arrow)" />
+
+  <!-- Node 5: SQLite -->
+  <rect x="642" y="172" width="114" height="68" rx="10" fill="#181e26" stroke="#86efac" stroke-width="1.5" />
+  <text x="699" y="200" text-anchor="middle" fill="#e6ebf2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="600">SQLite</text>
+  <text x="699" y="218" text-anchor="middle" fill="#86efac" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">node:sqlite WAL</text>
+  <text x="699" y="232" text-anchor="middle" fill="#8b95a5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">api_data volume</text>
+</svg>
