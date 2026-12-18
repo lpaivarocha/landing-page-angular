@@ -1,8 +1,10 @@
 # ADR-0001: Runtime External Configuration for Personal Data on VPS
 
-- **Status:** `Accepted`
+- **Status:** `Superseded by ADR-0004`
 - **Date:** `2026-12-12`
 - **Related Work:** `20261212-landing-page-mvp`
+
+> **Nota de substituição:** A geração de `/config.json` via `scripts/generate-config.mjs` e `docker/entrypoint.sh` foi substituída pelo endpoint `GET /api/profile` persistido em SQLite e gerenciado pelo painel `/admin` ([ADR-0004](0004-fastify-sqlite-cms-api-and-admin-panel.md)). Os artefatos legados da v1 foram removidos.
 
 ## Context
 A landing page é construída em Angular (SPA estática), será deployada em uma VPS própria e terá o repositório Git tornado **público** no futuro. Nenhuma informação pessoal real (URLs do LinkedIn/GitHub, nome exibido, headline/bio pessoal, e-mail ou secrets) pode existir hardcoded no código-fonte nem no histórico Git.

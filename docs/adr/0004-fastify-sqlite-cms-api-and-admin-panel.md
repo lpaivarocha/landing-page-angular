@@ -1,6 +1,6 @@
 # ADR-0004: Fastify + SQLite CMS API and Lazy-Loaded Angular Admin Panel
 
-- **Status:** `Accepted`
+- **Status:** `Amended` (complementado por `ADR-0005`)
 - **Date:** `2026-12-13`
 - **Related Work:** `20261213-cms-api-and-admin`
 
@@ -39,3 +39,7 @@ O autor precisa publicar posts em **Markdown** nos 3 idiomas (`fr-CA`, `pt-BR`, 
 ## Consequences
 - **Positive:** publicação imediata sem redeploy; dados pessoais saem definitivamente das variáveis do Git/CI; zero licenças pagas; build rápido e portável (Windows/Linux); arquitetura limpa e testável via `fastify.inject()` e `Vitest`.
 - **Negative / Trade-offs:** backup do conteúdo passa a depender do volume SQLite na VPS (ex.: cópia periódica de `/data/cms.sqlite`); upload local de imagens fica fora do escopo da v1.
+
+## Evolution Notes
+- **Hardening & 2FA (`ADR-0005`):** a autenticação evoluiu para `scrypt` assíncrono, revogação server-side de sessões via `jti` no SQLite, validação de `Origin` (CSRF) e **2FA TOTP (RFC 6238)** opcional em 2 etapas.
+- **Roteamento & UI:** o container `app` passou a rodar como `nginx-unprivileged` na porta `8080` (`/*` → `app:8080`) e o atalho `Admin` passou a ser exibido condicionalmente no header apenas quando há sessão autenticada ativa.

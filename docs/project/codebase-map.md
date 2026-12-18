@@ -2,7 +2,7 @@
 
 > **Regra de Economia de Tokens:** mantenha este arquivo abaixo de **150 linhas**. Atualize apenas quando a estrutura principal, entrypoints ou comandos mudarem.
 
-- **Last Updated:** `2026-12-17`
+- **Last Updated:** `2026-12-18`
 - **Stack:** Angular 22 (Standalone + Signals) + Node.js 22 / TypeScript / Fastify / `node:sqlite` + Vitest 5 + Docker + Caddy (VPS)
 
 ## Directory Layout
@@ -17,7 +17,7 @@ landing-page-angular/
 ├── docker/                     # nginx.conf (container frontend unprivileged na porta 8080)
 ├── docs/
 │   ├── project/                # overview.md, architecture.md, codebase-map.md
-│   ├── adr/                    # ADR-0001..0004 (runtime config, i18n, VPS deploy, Fastify+SQLite CMS)
+│   ├── adr/                    # ADR-0001..0005 (runtime config [superseded], i18n, VPS deploy, CMS API, security/2FA)
 │   └── deploy-vps.md           # Guia passo a passo de bootstrap da VPS e GitHub Environment
 ├── public/                     # Assets públicos
 ├── scripts/                    # deploy-config.spec.mjs (testes de contrato de deploy/segurança)
@@ -40,8 +40,8 @@ landing-page-angular/
 ## Core Modules
 | Module / Path | Responsibility | Key Files |
 | :--- | :--- | :--- |
-| `api/src/` | API CMS (posts Markdown, perfil, auth `scrypt` async + cookie `HttpOnly` revogável + Origin check + rate limit) | `app.ts`, `db/database.ts`, `auth/session.ts`, `auth/origin.ts`, `routes/*.ts` |
-| `src/app/core/services/` | i18n (`fr-CA`), tema (`system`/`dark`/`light`), perfil (`/api/profile`), auth (`/api/auth/*`) e admin API | `i18n.service.ts`, `theme.service.ts`, `runtime-config.service.ts`, `auth.service.ts`, `admin-api.service.ts` |
+| `api/src/` | API CMS (posts Markdown, perfil, auth `scrypt` async + cookie `HttpOnly` revogável `jti` + Origin check + rate limit + 2FA TOTP) | `app.ts`, `db/database.ts`, `auth/session.ts`, `auth/totp.ts`, `auth/origin.ts`, `routes/*.ts` |
+| `src/app/core/services/` | i18n (`PT`/`FR`/`EN`, fallback `en`), tema (`system`/`dark`/`light`), perfil (`/api/profile`), auth (`/api/auth/*`) e admin API | `i18n.service.ts`, `theme.service.ts`, `runtime-config.service.ts`, `auth.service.ts`, `admin-api.service.ts` |
 | `src/app/core/adapters/` | `ApiContentProvider` (via `/api/posts`) | `api-content.provider.ts` |
 | `src/app/core/utils/` | Renderizador puro de Markdown seguro contra XSS | `markdown.util.ts` |
 | `src/app/features/posts/` | Listagem desc + detalhe renderizando Markdown seguro | `post-list.ts`, `post-detail.ts` |

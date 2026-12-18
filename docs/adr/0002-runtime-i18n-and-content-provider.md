@@ -1,6 +1,6 @@
 # ADR-0002: Runtime i18n with Signals and ContentProvider Abstraction
 
-- **Status:** `Accepted`
+- **Status:** `Amended` (evoluído por `ADR-0004`)
 - **Date:** `2026-12-12`
 - **Related Work:** `20261212-landing-page-mvp`
 
@@ -18,3 +18,7 @@ A aplicação precisa suportar **3 idiomas** (`fr-CA` como padrão, `pt-BR` e `e
 ## Consequences
 - **Positive:** troca instantânea de idioma sem reload; build único simples para a VPS; migração futura para banco de dados/API na VPS exige apenas criar um `ApiContentProvider` e trocar 1 linha em `app.config.ts`.
 - **Negative / Trade-offs:** SEO multi-idioma estático por URL (`/fr-ca/`, `/pt-br/`) não está incluído na v1 (pode ser evoluído no futuro com SSR se necessário).
+
+## Evolution Notes
+- **ContentProvider (`ADR-0004`):** `StaticJsonContentProvider` e `/content/posts.json` foram removidos e substituídos por `ApiContentProvider` consumindo `/api/posts`.
+- **Locale padrão:** a inicialização de `I18nService` evoluiu de `fr-CA` fixo para detecção automática pelo idioma do navegador (`pt*` → `pt-BR`, `fr*` → `fr-CA`, `en*` → `en`) com fallback `en` (`DEFAULT_LOCALE`).
