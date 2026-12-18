@@ -46,8 +46,9 @@
 .project-cover {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
+  height: auto;
+  max-height: 280px;
+  object-fit: contain;
 }
 
 .project-body {
