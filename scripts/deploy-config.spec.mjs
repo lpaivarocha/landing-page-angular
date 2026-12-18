@@ -29,6 +29,34 @@ describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
     assert.match(workflow, /^\s*pull_request:\s*$/m);
     assert.match(workflow, /^\s*workflow_dispatch:\s*$/m);
 
+    const pushBlock = extractYamlBlock(workflow, /^\s{2}push:\s*$/m);
+    assert.match(pushBlock, /^\s{4}paths-ignore:\s*$/m);
+    for (const ignoredPath of [
+      'docs/**',
+      '**/*.md',
+      '.githooks/**',
+      '.gitignore',
+      '.gitattributes',
+      '.env.example',
+      'deploy/.env.example',
+      'deploy/vps-bootstrap.sh',
+      'proxy.conf.json',
+      '.github/workflows/pr-branch-check.yml',
+    ]) {
+      assert.equal(
+        pushBlock.includes(`'${ignoredPath}'`),
+        true,
+        `push.paths-ignore must include '${ignoredPath}'`,
+      );
+    }
+
+    const prBlock = extractYamlBlock(workflow, /^\s{2}pull_request:\s*$/m);
+    assert.doesNotMatch(
+      prBlock,
+      /paths-ignore:/,
+      'pull_request trigger must keep running verify even on docs-only PRs',
+    );
+
     const verifyBlock = extractYamlBlock(workflow, /^\s{2}verify:\s*$/m);
     assert.match(verifyBlock, /npm ci/);
     assert.match(verifyBlock, /npm --prefix api ci/);
@@ -94,7 +122,7 @@ describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
     assert.match(deployBlock, /docker compose pull/);
     assert.match(deployBlock, /docker compose up -d --remove-orphans/);
     assert.match(deployBlock, /docker compose up -d --force-recreate --no-deps caddy/);
-    assert.match(deployBlock, /docker image prune -f/);
+    assert.match(deployBlock, /docker image prune -af --filter "until=168h"/);
     assert.match(deployBlock, /https:\/\/\$\{APP_DOMAIN\}\/api\/health.*grep -q '"status":"ok"'/);
     assert.match(deployBlock, /curl -fsS --max-time 10 -o \/dev\/null "https:\/\/\$\{APP_DOMAIN\}\/"/);
   });
@@ -105,9 +133,14 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
     const compose = readProjectFile('deploy/docker-compose.yml');
 
     assert.equal(compose.includes('\t'), false, 'docker-compose.yml must not contain tab characters');
+    assert.match(compose, /^x-logging:\s+&default-logging\s*$/m);
+    assert.match(compose, /driver:\s*json-file/);
+    assert.match(compose, /max-size:\s*"10m"/);
+    assert.match(compose, /max-file:\s*"3"/);
 
     const appBlock = extractYamlBlock(compose, /^\s{2}app:\s*$/m);
     assert.match(appBlock, /image:\s*\$\{IMAGE_REF:\?/);
+    assert.match(appBlock, /logging:\s*\*default-logging/);
     assert.match(appBlock, /http:\/\/127\.0\.0\.1:8080\//);
     assert.doesNotMatch(appBlock, /env_file:/, 'app service must not mount API secrets via env_file');
     assert.match(appBlock, /networks:\s*\n\s*-\s*internal/);
@@ -115,6 +148,7 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
 
     const apiBlock = extractYamlBlock(compose, /^\s{2}api:\s*$/m);
     assert.match(apiBlock, /image:\s*\$\{API_IMAGE_REF:\?/);
+    assert.match(apiBlock, /logging:\s*\*default-logging/);
     assert.match(apiBlock, /env_file:\s*\n\s*-\s*\.api\.env/);
     assert.match(apiBlock, /api_data:\/data/);
     assert.match(apiBlock, /\/api\/health/);
@@ -123,6 +157,7 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
 
     const caddyBlock = extractYamlBlock(compose, /^\s{2}caddy:\s*$/m);
     assert.match(caddyBlock, /image:\s*caddy:2-alpine/);
+    assert.match(caddyBlock, /logging:\s*\*default-logging/);
     assert.match(caddyBlock, /condition:\s*service_healthy/);
     assert.match(caddyBlock, /"80:80"/);
     assert.match(caddyBlock, /"443:443"/);
@@ -209,6 +244,10 @@ describe('AC-03: Idempotent Ubuntu VPS bootstrap script', () => {
     assert.match(script, /docker-compose-plugin/);
     assert.doesNotMatch(script, /docker-compose-plugin\s*\|\|\s*true/, 'must not silently ignore compose plugin failure');
     assert.match(script, /docker compose version/);
+    assert.match(script, /\/etc\/docker\/daemon\.json/);
+    assert.match(script, /"log-driver":\s*"json-file"/);
+    assert.match(script, /"max-size":\s*"10m"/);
+    assert.match(script, /"max-file":\s*"3"/);
     assert.match(script, /ufw allow "\$\{SSH_PORT\}\/tcp"/);
     assert.match(script, /ufw allow 80\/tcp/);
     assert.match(script, /ufw allow 443\/tcp/);
