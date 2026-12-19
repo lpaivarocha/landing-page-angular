@@ -122,21 +122,6 @@
   font-style: italic;
 }
 
-.hero-cover {
-  margin: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  overflow: hidden;
-}
-
-.hero-cover img {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-}
-
 .highlights-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

@@ -63,12 +63,6 @@
           }
         </header>
 
-        @if (item.coverImageUrl) {
-          <figure class="hero-cover">
-            <img [src]="item.coverImageUrl" [alt]="item.title" loading="lazy" decoding="async" />
-          </figure>
-        }
-
         @if (item.highlights.length > 0) {
           <section class="highlights-grid" data-testid="project-highlights">
             @for (hl of item.highlights; track $index) {
