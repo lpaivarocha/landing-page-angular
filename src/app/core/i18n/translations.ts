@@ -92,7 +92,7 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     themeSystem: 'Thème du système',
     themeDark: 'Thème sombre',
     themeLight: 'Thème clair',
-    postsEyebrow: 'Journal de développement IA',
+    postsEyebrow: 'Journal de développement',
     postsHeading: 'Notes et découvertes',
     postsSubtitle:
       'Expérimentations pratiques, architecture et flux de travail en développement logiciel assisté par l’IA.',
@@ -174,7 +174,7 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     themeSystem: 'Tema do sistema',
     themeDark: 'Tema escuro',
     themeLight: 'Tema claro',
-    postsEyebrow: 'Diário de desenvolvimento com IA',
+    postsEyebrow: 'Diário de desenvolvimento',
     postsHeading: 'Notas e descobertas',
     postsSubtitle:
       'Experimentos práticos, arquitetura e fluxos de trabalho em desenvolvimento de software assistido por IA.',
@@ -256,7 +256,7 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     themeSystem: 'System theme',
     themeDark: 'Dark theme',
     themeLight: 'Light theme',
-    postsEyebrow: 'AI Development Log',
+    postsEyebrow: 'Development Log',
     postsHeading: 'Notes & Discoveries',
     postsSubtitle:
       'Practical experiments, software architecture, and workflows in AI-assisted software engineering.',
