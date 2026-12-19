@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { I18nService } from '../../../core/services/i18n.service';
 import { RuntimeConfigService } from '../../../core/services/runtime-config.service';
@@ -23,9 +23,6 @@ const LOCALE_OPTIONS: readonly LocaleOption[] = [
   imports: [RouterLink, RouterLinkActive],
   templateUrl: './header.html',
   styleUrl: './header.css',
-  host: {
-    '(document:keydown.escape)': 'closeMobileMenu()',
-  },
 })
 export class HeaderComponent {
   protected readonly i18n = inject(I18nService);
@@ -34,19 +31,10 @@ export class HeaderComponent {
   private readonly runtimeConfig = inject(RuntimeConfigService);
 
   protected readonly localeOptions = LOCALE_OPTIONS;
-  protected readonly mobileMenuOpen = signal(false);
 
   protected readonly brandName = computed(
     () => this.runtimeConfig.config().displayName.trim() || 'dev.log',
   );
-
-  protected toggleMobileMenu(): void {
-    this.mobileMenuOpen.update((open) => !open);
-  }
-
-  protected closeMobileMenu(): void {
-    this.mobileMenuOpen.set(false);
-  }
 
   protected selectLocale(locale: SupportedLocale): void {
     this.i18n.setLocale(locale);
