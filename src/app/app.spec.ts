@@ -45,7 +45,7 @@ describe('App (AC-03, AC-04, AC-07)', () => {
     const year = new Date().getFullYear();
     const footer = fixture.nativeElement.querySelector('[data-testid="footer-copyright"]');
     expect(footer?.textContent?.trim()).toBe(`© ${year} dev.log`);
-    expect(titleService.getTitle()).toBe('Dev Log · AI & Software');
+    expect(titleService.getTitle()).toBe('Dev Log');
     expect(checkSession).toHaveBeenCalledTimes(1);
 
     configSignal.set({
@@ -55,6 +55,6 @@ describe('App (AC-03, AC-04, AC-07)', () => {
     fixture.detectChanges();
 
     expect(footer?.textContent?.trim()).toBe(`© ${year} Example Dev`);
-    expect(titleService.getTitle()).toBe('Example Dev · Dev Log · AI & Software');
+    expect(titleService.getTitle()).toBe('Example Dev · Dev Log');
   });
 });

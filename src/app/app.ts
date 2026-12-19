@@ -6,7 +6,7 @@ import { RuntimeConfigService } from './core/services/runtime-config.service';
 import { AuthService } from './core/services/auth.service';
 import { ThemeService } from './core/services/theme.service';
 
-const BASE_PAGE_TITLE = 'Dev Log · AI & Software';
+const BASE_PAGE_TITLE = 'Dev Log';
 
 @Component({
   selector: 'app-root',
