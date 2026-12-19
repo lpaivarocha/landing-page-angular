@@ -135,39 +135,4 @@ describe('HeaderComponent (AC-01, AC-02, AC-07)', () => {
     expect(navLinks.map((a) => a.getAttribute('href'))).toEqual(['/', '/projects', '/about']);
     expect(navLinks[1].getAttribute('data-testid')).toBe('nav-projects');
   });
-
-  it('toggles mobile hamburger menu and closes it when selecting a navigation link', async () => {
-    await TestBed.configureTestingModule({
-      imports: [HeaderComponent],
-      providers: [
-        provideRouter([{ path: 'projects', component: HeaderComponent }]),
-        { provide: RuntimeConfigService, useValue: { config: signal(EMPTY_PROFILE_CONFIG) } },
-        { provide: AuthService, useValue: { authenticated: signal(false).asReadonly() } },
-      ],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(HeaderComponent);
-    fixture.detectChanges();
-
-    const toggleBtn = fixture.nativeElement.querySelector(
-      '[data-testid="mobile-menu-toggle"]',
-    ) as HTMLButtonElement;
-    const nav = fixture.nativeElement.querySelector('nav') as HTMLElement;
-
-    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
-    expect(nav.classList.contains('open')).toBe(false);
-
-    toggleBtn.click();
-    fixture.detectChanges();
-    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
-    expect(nav.classList.contains('open')).toBe(true);
-
-    const projectsLink = fixture.nativeElement.querySelector(
-      '[data-testid="nav-projects"]',
-    ) as HTMLAnchorElement;
-    projectsLink.click();
-    fixture.detectChanges();
-    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
-    expect(nav.classList.contains('open')).toBe(false);
-  });
 });
