@@ -119,10 +119,10 @@ describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
     assert.match(deployBlock, /\.deploy\.api\.env/);
     assert.match(deployBlock, /\/opt\/landing-page\/\.api\.env/);
     assert.match(deployBlock, /trap on_exit EXIT/);
-    assert.match(deployBlock, /docker compose pull/);
-    assert.match(deployBlock, /docker compose up -d --remove-orphans/);
-    assert.match(deployBlock, /docker compose up -d --force-recreate --no-deps caddy/);
-    assert.match(deployBlock, /docker image prune -af --filter "until=168h"/);
+    assert.match(deployBlock, /docker compose pull <\/dev\/null/);
+    assert.match(deployBlock, /docker compose up -d --remove-orphans <\/dev\/null/);
+    assert.match(deployBlock, /docker compose exec -T caddy caddy reload --config \/etc\/caddy\/Caddyfile <\/dev\/null/);
+    assert.match(deployBlock, /docker image prune -af --filter "until=168h" <\/dev\/null/);
     assert.match(deployBlock, /https:\/\/\$\{APP_DOMAIN\}\/api\/health.*grep -q '"status":"ok"'/);
     assert.match(deployBlock, /curl -fsS --max-time 10 -o \/dev\/null "https:\/\/\$\{APP_DOMAIN\}\/"/);
   });
