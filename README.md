@@ -1,5 +1,8 @@
 # Developer Landing Page (`landing-page-angular`)
 
+[![CI & Deploy to VPS](https://github.com/lpaivarocha/landing-page-angular/actions/workflows/deploy.yml/badge.svg)](https://github.com/lpaivarocha/landing-page-angular/actions/workflows/deploy.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Landing page pessoal e *dev log* minimalista *full-stack*, *self-hosted* e 100% open-source, com CMS próprio em Markdown, painel administrativo protegido e foco em segurança, privacidade e performance.
 
 ## Arquitetura & Decisões Técnicas

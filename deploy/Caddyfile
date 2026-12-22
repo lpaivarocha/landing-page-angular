@@ -15,7 +15,27 @@ www.{$APP_DOMAIN} {
 		-Server
 	}
 
+	handle /robots.txt {
+		rewrite * /api/seo/robots.txt
+		reverse_proxy api:3000
+	}
+
+	handle /sitemap.xml {
+		rewrite * /api/seo/sitemap.xml
+		reverse_proxy api:3000
+	}
+
 	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	@social_bots {
+		method GET HEAD
+		path / /about /about/ /projects /projects/ /projects/* /posts/*
+		header_regexp User-Agent (?i)(LinkedInBot|WhatsApp|Discordbot|Twitterbot|Slackbot|facebookexternalhit|TelegramBot)
+	}
+	handle @social_bots {
+		rewrite * /api/seo/meta?path={http.request.uri.path_escaped}
 		reverse_proxy api:3000
 	}
 
