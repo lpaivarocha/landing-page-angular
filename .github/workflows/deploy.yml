@@ -265,13 +265,13 @@ jobs:
           }
           trap on_exit EXIT
 
-          docker compose pull
-          docker compose up -d --remove-orphans
+          docker compose pull </dev/null
+          docker compose up -d --remove-orphans </dev/null
 
           stack_ready=0
           for _ in $(seq 1 12); do
-            if docker compose exec -T app wget -q -O /dev/null http://127.0.0.1:8080/ && \
-               docker compose exec -T api wget -q -O /dev/null http://127.0.0.1:3000/api/health; then
+            if docker compose exec -T app wget -q -O /dev/null http://127.0.0.1:8080/ </dev/null && \
+               docker compose exec -T api wget -q -O /dev/null http://127.0.0.1:3000/api/health </dev/null; then
               stack_ready=1
               break
             fi
@@ -283,8 +283,9 @@ jobs:
             exit 1
           fi
 
-          docker compose up -d --force-recreate --no-deps caddy
-          docker image prune -af --filter "until=168h" >/dev/null
+          docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile </dev/null
+          docker image prune -af --filter "until=168h" </dev/null >/dev/null
+          echo "Remote deployment completed."
           REMOTE_SCRIPT
 
       - name: Verify external HTTPS endpoint from runner
