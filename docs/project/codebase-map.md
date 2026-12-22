@@ -2,7 +2,7 @@
 
 > **Regra de Economia de Tokens:** mantenha este arquivo abaixo de **150 linhas**. Atualize apenas quando a estrutura principal, entrypoints ou comandos mudarem.
 
-- **Last Updated:** `2026-12-18`
+- **Last Updated:** `2026-12-22`
 - **Stack:** Angular 22 (Standalone + Signals) + Node.js 22 / TypeScript / Fastify / `node:sqlite` + Vitest 5 + Docker + Caddy (VPS)
 
 ## Directory Layout
@@ -12,7 +12,7 @@ landing-page-angular/
 ├── .githooks/                  # Hooks locais bloqueando commit/push direto na main
 ├── api/                        # Backend CMS: Fastify + Zod + node:sqlite + auth HttpOnly + Dockerfile
 │   ├── src/                    # config.ts, app.ts, server.ts, auth/, db/, routes/, schemas/, scripts/
-│   └── test/                   # auth.test.ts, posts.test.ts, projects.test.ts, profile.test.ts, database.test.ts, totp.test.ts + helpers.ts
+│   └── test/                   # auth.test.ts, posts.test.ts, projects.test.ts, profile.test.ts, seo.test.ts, database.test.ts, totp.test.ts + helpers.ts
 ├── deploy/                     # Stack VPS: docker-compose.yml (app+api+caddy), Caddyfile, .env.example, vps-bootstrap.sh
 ├── docker/                     # nginx.conf (container frontend unprivileged na porta 8080)
 ├── docs/
@@ -40,7 +40,7 @@ landing-page-angular/
 ## Core Modules
 | Module / Path | Responsibility | Key Files |
 | :--- | :--- | :--- |
-| `api/src/` | API CMS (posts/projetos Markdown, perfil, auth `scrypt` async + cookie `HttpOnly` revogável `jti` + Origin check + rate limit + 2FA TOTP) | `app.ts`, `db/database.ts`, `db/projects.repository.ts`, `auth/session.ts`, `auth/totp.ts`, `routes/*.ts` |
+| `api/src/` | API CMS + SEO (posts/projetos Markdown, perfil, robots/sitemap/OG meta, auth `scrypt` async + `jti` + Origin + rate limit + 2FA TOTP) | `app.ts`, `db/database.ts`, `db/projects.repository.ts`, `auth/session.ts`, `auth/totp.ts`, `routes/seo.routes.ts` |
 | `src/app/core/services/` | i18n (`PT`/`FR`/`EN`, fallback `en`), tema (`system`/`dark`/`light`), perfil (`/api/profile`), auth (`/api/auth/*`) e admin API | `i18n.service.ts`, `theme.service.ts`, `runtime-config.service.ts`, `auth.service.ts`, `admin-api.service.ts` |
 | `src/app/core/adapters/` | `ApiContentProvider` (`/api/posts`) e `ApiProjectProvider` (`/api/projects`) | `api-content.provider.ts`, `api-project.provider.ts` |
 | `src/app/core/utils/` | Renderizador puro de Markdown seguro contra XSS (incl. imagens HTTPS `<figure>`) | `markdown.util.ts` |

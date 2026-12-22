@@ -172,6 +172,14 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
     assert.match(caddyfile, /www\.\{\$APP_DOMAIN\}/);
     assert.match(caddyfile, /redir\s+https:\/\/\{\$APP_DOMAIN\}\{uri\}\s+permanent/);
     assert.match(caddyfile, /^\{\$APP_DOMAIN\}\s*\{/m);
+    assert.match(caddyfile, /handle\s+\/robots\.txt/);
+    assert.match(caddyfile, /rewrite\s+\*\s+\/api\/seo\/robots\.txt/);
+    assert.match(caddyfile, /handle\s+\/sitemap\.xml/);
+    assert.match(caddyfile, /rewrite\s+\*\s+\/api\/seo\/sitemap\.xml/);
+    assert.match(caddyfile, /@social_bots/);
+    assert.match(caddyfile, /method\s+GET\s+HEAD/);
+    assert.match(caddyfile, /header_regexp\s+User-Agent/);
+    assert.match(caddyfile, /rewrite\s+\*\s+\/api\/seo\/meta\?path=\{http\.request\.uri\.path_escaped\}/);
     assert.match(caddyfile, /handle\s+\/api\/\*/);
     assert.match(caddyfile, /reverse_proxy\s+api:3000/);
     assert.match(caddyfile, /reverse_proxy\s+app:8080/);
@@ -292,6 +300,17 @@ describe('AC-04 / AC-08: Privacy & placeholder hygiene across deploy files and d
     for (const key of expectedKeys) {
       assert.equal(envExample.includes(key), true, `deploy/.env.example must include ${key}`);
     }
+  });
+
+  it('includes MIT LICENSE, CI badge in README, and fallback OG/Twitter meta tags in index.html', () => {
+    const license = readProjectFile('LICENSE');
+    assert.match(license, /MIT License/);
+    const readme = readProjectFile('README.md');
+    assert.match(readme, /actions\/workflows\/deploy\.yml\/badge\.svg/);
+    const indexHtml = readProjectFile('src/index.html');
+    assert.match(indexHtml, /property="og:title"/);
+    assert.match(indexHtml, /property="og:description"/);
+    assert.match(indexHtml, /name="twitter:card"/);
   });
 
   it('contains no private keys, emails, non-example public IPv4 addresses, or personal domain strings', () => {

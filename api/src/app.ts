@@ -8,6 +8,7 @@ import { ProjectsRepository } from './db/projects.repository.js';
 import { ProfileRepository } from './db/profile.repository.js';
 import { RevokedSessionsRepository } from './db/revoked-sessions.repository.js';
 import { registerPublicRoutes } from './routes/public.routes.js';
+import { registerSeoRoutes } from './routes/seo.routes.js';
 import { registerAuthRoutes } from './routes/auth.routes.js';
 import { registerAdminRoutes } from './routes/admin.routes.js';
 
@@ -32,6 +33,7 @@ export async function buildApp(config: ApiConfig): Promise<FastifyInstance> {
   });
 
   registerPublicRoutes(app, { db, postsRepo, projectsRepo, profileRepo });
+  registerSeoRoutes(app, { postsRepo, projectsRepo, profileRepo });
   registerAuthRoutes(app, { config, revokedSessionsRepo });
   registerAdminRoutes(app, { config, postsRepo, projectsRepo, profileRepo, revokedSessionsRepo });
 
