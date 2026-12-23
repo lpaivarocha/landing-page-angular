@@ -71,4 +71,37 @@ describe('RuntimeConfigService (AC-03, AC-05)', () => {
     expect(service.config().displayName).toBe('');
     expect(service.config().socialLinks).toEqual({});
   });
+
+  it('preserves valid HTTPS Umami analytics config and discards non-HTTPS or incomplete analytics', async () => {
+    const p1 = service.load();
+    httpMock.expectOne('/api/profile').flush({
+      displayName: 'Dev',
+      role: {},
+      bio: {},
+      socialLinks: {},
+      analytics: {
+        websiteId: '00000000-0000-0000-0000-000000000000',
+        scriptUrl: 'https://analytics.example.com/script.js',
+      },
+    });
+    await p1;
+    expect(service.config().analytics).toEqual({
+      websiteId: '00000000-0000-0000-0000-000000000000',
+      scriptUrl: 'https://analytics.example.com/script.js',
+    });
+
+    const p2 = service.load();
+    httpMock.expectOne('/api/profile').flush({
+      displayName: 'Dev',
+      role: {},
+      bio: {},
+      socialLinks: {},
+      analytics: {
+        websiteId: '00000000-0000-0000-0000-000000000000',
+        scriptUrl: 'http://analytics.example.com/script.js',
+      },
+    });
+    await p2;
+    expect(service.config().analytics).toBeUndefined();
+  });
 });

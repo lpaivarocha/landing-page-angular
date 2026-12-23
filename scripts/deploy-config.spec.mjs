@@ -119,6 +119,11 @@ describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
     assert.match(deployBlock, /\.deploy\.api\.env/);
     assert.match(deployBlock, /\/opt\/landing-page\/\.api\.env/);
     assert.match(deployBlock, /trap on_exit EXIT/);
+    assert.match(deployBlock, /docker network inspect web_proxy/);
+    assert.match(deployBlock, /docker network create web_proxy/);
+    assert.match(deployBlock, /UMAMI_WEBSITE_ID/);
+    assert.match(deployBlock, /UMAMI_SCRIPT_URL/);
+    assert.match(deployBlock, /https:\/\/analytics\.\$\{appDomain\}\/script\.js/);
     assert.match(deployBlock, /docker compose pull <\/dev\/null/);
     assert.match(deployBlock, /docker compose up -d --remove-orphans <\/dev\/null/);
     assert.match(deployBlock, /docker compose exec -T caddy caddy reload --config \/etc\/caddy\/Caddyfile <\/dev\/null/);
@@ -163,7 +168,8 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
     assert.match(caddyBlock, /"443:443"/);
     assert.match(caddyBlock, /caddy_data:\/data/);
     assert.match(caddyBlock, /caddy_config:\/config/);
-    assert.match(caddyBlock, /networks:\s*\n\s*-\s*internal/);
+    assert.match(caddyBlock, /networks:\s*\n\s*-\s*internal\s*\n\s*-\s*web_proxy/);
+    assert.match(compose, /web_proxy:\s*\n\s*external:\s*true/);
   });
 
   it('configures parameterized HTTPS domain, www redirect, /api/* and /* reverse proxy, and security headers in Caddyfile', () => {
@@ -171,6 +177,8 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
 
     assert.match(caddyfile, /www\.\{\$APP_DOMAIN\}/);
     assert.match(caddyfile, /redir\s+https:\/\/\{\$APP_DOMAIN\}\{uri\}\s+permanent/);
+    assert.match(caddyfile, /^analytics\.\{\$APP_DOMAIN\}\s*\{/m);
+    assert.match(caddyfile, /reverse_proxy\s+umami:3000/);
     assert.match(caddyfile, /^\{\$APP_DOMAIN\}\s*\{/m);
     assert.match(caddyfile, /handle\s+\/robots\.txt/);
     assert.match(caddyfile, /rewrite\s+\*\s+\/api\/seo\/robots\.txt/);
@@ -188,7 +196,8 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
     assert.match(caddyfile, /X-Frame-Options\s+"DENY"/);
     assert.match(caddyfile, /Referrer-Policy/);
     assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*default-src 'self'[^"]*"/);
-    assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*script-src 'self'[^"]*"/);
+    assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*script-src 'self' https:\/\/analytics\.\{\$APP_DOMAIN\}[^"]*"/);
+    assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*connect-src 'self' https:\/\/analytics\.\{\$APP_DOMAIN\}[^"]*"/);
     assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*object-src 'none'[^"]*"/);
     assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*frame-ancestors 'none'[^"]*"/);
     assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*base-uri 'self'[^"]*"/);
@@ -295,6 +304,8 @@ describe('AC-04 / AC-08: Privacy & placeholder hygiene across deploy files and d
       'ADMIN_USERNAME=',
       'ADMIN_PASSWORD_HASH=',
       'SESSION_SECRET=',
+      'UMAMI_WEBSITE_ID=',
+      'UMAMI_SCRIPT_URL=',
     ];
 
     for (const key of expectedKeys) {

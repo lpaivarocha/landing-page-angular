@@ -60,9 +60,12 @@ services:
       - caddy_config:/config
     networks:
       - internal
+      - web_proxy
 
 networks:
   internal: {}
+  web_proxy:
+    external: true
 
 volumes:
   api_data: {}

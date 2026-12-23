@@ -2,7 +2,9 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
-import { createTestConfig, loginAsAdmin } from './helpers.js';
+import { loadConfig } from '../src/config.js';
+import { hashPassword } from '../src/auth/password.js';
+import { TEST_SESSION_SECRET, createTestConfig, loginAsAdmin } from './helpers.js';
 
 describe('API Profile & Avatar Tests', () => {
   let app: FastifyInstance;
@@ -108,5 +110,50 @@ describe('API Profile & Avatar Tests', () => {
     });
     assert.equal(clearedAvatar.statusCode, 200);
     assert.equal('avatarUrl' in clearedAvatar.json(), false);
+  });
+
+  it('exposes optional Umami analytics in GET /api/profile when configured and rejects non-HTTPS UMAMI_SCRIPT_URL', async () => {
+    const analyticsApp = await buildApp(
+      createTestConfig({
+        umamiWebsiteId: '00000000-0000-0000-0000-000000000000',
+        umamiScriptUrl: 'https://analytics.example.com/script.js',
+      }),
+    );
+    try {
+      const res = await analyticsApp.inject({ method: 'GET', url: '/api/profile' });
+      assert.equal(res.statusCode, 200);
+      assert.deepEqual(res.json().analytics, {
+        websiteId: '00000000-0000-0000-0000-000000000000',
+        scriptUrl: 'https://analytics.example.com/script.js',
+      });
+    } finally {
+      await analyticsApp.close();
+    }
+
+    // Partial config (websiteId without scriptUrl) must omit analytics
+    const partialApp = await buildApp(
+      createTestConfig({
+        umamiWebsiteId: '00000000-0000-0000-0000-000000000000',
+      }),
+    );
+    try {
+      const partialRes = await partialApp.inject({ method: 'GET', url: '/api/profile' });
+      assert.equal(partialRes.statusCode, 200);
+      assert.equal('analytics' in partialRes.json(), false);
+    } finally {
+      await partialApp.close();
+    }
+
+    assert.throws(
+      () =>
+        loadConfig({
+          ADMIN_USERNAME: 'admin',
+          ADMIN_PASSWORD_HASH: hashPassword('StrongPass!2026'),
+          SESSION_SECRET: TEST_SESSION_SECRET,
+          UMAMI_WEBSITE_ID: '00000000-0000-0000-0000-000000000000',
+          UMAMI_SCRIPT_URL: 'http://analytics.example.com/script.js',
+        }),
+      /UMAMI_SCRIPT_URL/,
+    );
   });
 });
