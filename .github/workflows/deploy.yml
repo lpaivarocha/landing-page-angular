@@ -146,6 +146,8 @@ jobs:
       ADMIN_PASSWORD_HASH: ${{ secrets.ADMIN_PASSWORD_HASH }}
       ADMIN_TOTP_SECRET: ${{ secrets.ADMIN_TOTP_SECRET }}
       SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+      UMAMI_WEBSITE_ID: ${{ secrets.UMAMI_WEBSITE_ID || vars.UMAMI_WEBSITE_ID }}
+      UMAMI_SCRIPT_URL: ${{ secrets.UMAMI_SCRIPT_URL || vars.UMAMI_SCRIPT_URL }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -198,7 +200,7 @@ jobs:
             const fs = require("node:fs");
             const composeKeys = ["IMAGE_REF", "API_IMAGE_REF", "APP_DOMAIN"];
             const apiKeys = ["ADMIN_USERNAME", "ADMIN_PASSWORD_HASH", "SESSION_SECRET"];
-            const optionalApiKeys = ["ADMIN_TOTP_SECRET"];
+            const optionalApiKeys = ["ADMIN_TOTP_SECRET", "UMAMI_WEBSITE_ID"];
 
             const composeLines = composeKeys.map((key) => {
               const val = (process.env[key] ?? "").replace(/\r?\n/g, "").trim();
@@ -220,6 +222,16 @@ jobs:
                 throw new Error(`${key} must not contain single quotes`);
               }
               apiLines.push(`${key}=\x27${val}\x27`);
+            }
+            const umamiId = (process.env.UMAMI_WEBSITE_ID ?? "").replace(/\r?\n/g, "").trim();
+            const rawScriptUrl = (process.env.UMAMI_SCRIPT_URL ?? "").replace(/\r?\n/g, "").trim();
+            const appDomain = (process.env.APP_DOMAIN ?? "").replace(/\r?\n/g, "").trim();
+            if (umamiId) {
+              const scriptUrl = rawScriptUrl || `https://analytics.${appDomain}/script.js`;
+              if (scriptUrl.includes("\x27")) {
+                throw new Error("UMAMI_SCRIPT_URL must not contain single quotes");
+              }
+              apiLines.push(`UMAMI_SCRIPT_URL=\x27${scriptUrl}\x27`);
             }
             fs.writeFileSync(".deploy.api.env", `${apiLines.join("\n")}\n`, { mode: 0o600 });
           '
@@ -265,6 +277,7 @@ jobs:
           }
           trap on_exit EXIT
 
+          docker network inspect web_proxy >/dev/null 2>&1 || docker network create web_proxy >/dev/null
           docker compose pull </dev/null
           docker compose up -d --remove-orphans </dev/null
 

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { DatabaseSync } from 'node:sqlite';
+import type { ApiConfig } from '../config.js';
 import type { PostsRepository } from '../db/posts.repository.js';
 import type { ProjectsRepository } from '../db/projects.repository.js';
 import type { ProfileRepository } from '../db/profile.repository.js';
@@ -8,6 +9,7 @@ export function registerPublicRoutes(
   app: FastifyInstance,
   deps: {
     db: DatabaseSync;
+    config: ApiConfig;
     postsRepo: PostsRepository;
     projectsRepo: ProjectsRepository;
     profileRepo: ProfileRepository;
@@ -38,7 +40,17 @@ export function registerPublicRoutes(
 
   app.get('/api/profile', async (_request, reply) => {
     reply.header('Cache-Control', 'no-cache');
-    return deps.profileRepo.get();
+    const profile = deps.profileRepo.get();
+    if (deps.config.umamiWebsiteId && deps.config.umamiScriptUrl) {
+      return {
+        ...profile,
+        analytics: {
+          websiteId: deps.config.umamiWebsiteId,
+          scriptUrl: deps.config.umamiScriptUrl,
+        },
+      };
+    }
+    return profile;
   });
 
   app.get('/api/projects', async (_request, reply) => {

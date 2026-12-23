@@ -75,6 +75,7 @@ Cadastre os **Secrets** obrigatórios no ambiente `production`:
 **Opcionais** (em Secrets ou Variables do ambiente `production`):
 - `VPS_PORT`: porta SSH customizada (padrão: `22`).
 - `ADMIN_TOTP_SECRET` *(Secret)*: ativa autenticação em dois fatores (2FA / TOTP RFC 6238) no login do `/admin`. Gere localmente com `npm --prefix api run generate-totp`, cadastre a URI `otpauth://...` no seu app autenticador (Google Authenticator, Authy, 1Password, Bitwarden) e salve a chave Base32 neste Secret. Para desativar ou rotacionar, remova/atualize o Secret e dispare o deploy.
+- `UMAMI_WEBSITE_ID` *(Variable ou Secret)*: UUID do site cadastrado no Umami (`analytics.<APP_DOMAIN>`, que requer registro DNS `A` para `analytics` e o container `umami:3000` na rede externa `web_proxy`). Quando configurado, a API expõe automaticamente `analytics` em `/api/profile` usando `https://analytics.<APP_DOMAIN>/script.js` (sobrescrevível via `UMAMI_SCRIPT_URL`, desde que a origem também esteja liberada na CSP do `Caddyfile`), sem hardcode no repositório.
 
 ---
 

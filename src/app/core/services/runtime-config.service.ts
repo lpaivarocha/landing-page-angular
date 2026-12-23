@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import {
+  AnalyticsConfig,
   EMPTY_PROFILE_CONFIG,
   ProfileConfig,
   SocialLinks,
@@ -25,6 +26,32 @@ function sanitizeHttpUrl(value: unknown): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function sanitizeHttpsUrl(value: unknown): string | undefined {
+  const raw = sanitizeString(value);
+  if (!raw) {
+    return undefined;
+  }
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' ? parsed.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function sanitizeAnalytics(value: unknown): AnalyticsConfig | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return undefined;
+  }
+  const record = value as Record<string, unknown>;
+  const websiteId = sanitizeString(record['websiteId']);
+  const scriptUrl = sanitizeHttpsUrl(record['scriptUrl']);
+  if (!websiteId || !scriptUrl) {
+    return undefined;
+  }
+  return { websiteId, scriptUrl };
 }
 
 function sanitizeLocalizedText(value: unknown): LocalizedText {
@@ -63,6 +90,7 @@ function sanitizeProfileConfig(raw: unknown): ProfileConfig {
   }
 
   const avatarUrl = sanitizeHttpUrl(data['avatarUrl']);
+  const analytics = sanitizeAnalytics(data['analytics']);
 
   return {
     displayName: sanitizeString(data['displayName']),
@@ -70,6 +98,7 @@ function sanitizeProfileConfig(raw: unknown): ProfileConfig {
     role: sanitizeLocalizedText(data['role']),
     bio: sanitizeLocalizedText(data['bio']),
     socialLinks,
+    ...(analytics ? { analytics } : {}),
   };
 }
 

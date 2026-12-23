@@ -32,7 +32,7 @@ export async function buildApp(config: ApiConfig): Promise<FastifyInstance> {
     timeWindow: config.globalRateLimitWindowMs,
   });
 
-  registerPublicRoutes(app, { db, postsRepo, projectsRepo, profileRepo });
+  registerPublicRoutes(app, { db, config, postsRepo, projectsRepo, profileRepo });
   registerSeoRoutes(app, { postsRepo, projectsRepo, profileRepo });
   registerAuthRoutes(app, { config, revokedSessionsRepo });
   registerAdminRoutes(app, { config, postsRepo, projectsRepo, profileRepo, revokedSessionsRepo });

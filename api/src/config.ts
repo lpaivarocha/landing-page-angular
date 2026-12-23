@@ -8,6 +8,8 @@ export interface ApiConfig {
   adminUsername: string;
   adminPasswordHash: string;
   adminTotpSecret?: string;
+  umamiWebsiteId?: string;
+  umamiScriptUrl?: string;
   sessionSecret: string;
   sessionTtlSeconds: number;
   isProduction: boolean;
@@ -46,6 +48,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     );
   }
 
+  const umamiWebsiteId = (env.UMAMI_WEBSITE_ID ?? '').trim() || undefined;
+  const umamiScriptUrl = (env.UMAMI_SCRIPT_URL ?? '').trim() || undefined;
+  if (umamiScriptUrl) {
+    let parsed: URL;
+    try {
+      parsed = new URL(umamiScriptUrl);
+    } catch {
+      throw new Error('UMAMI_SCRIPT_URL must be a valid https:// URL.');
+    }
+    if (parsed.protocol !== 'https:') {
+      throw new Error('UMAMI_SCRIPT_URL must use https:// protocol.');
+    }
+  }
+
   const ttlRaw = env.SESSION_TTL_SECONDS?.trim() || '86400';
   const sessionTtlSeconds = Number.parseInt(ttlRaw, 10);
   if (!Number.isInteger(sessionTtlSeconds) || sessionTtlSeconds < 60) {
@@ -67,6 +83,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     adminUsername,
     adminPasswordHash,
     ...(adminTotpSecret ? { adminTotpSecret } : {}),
+    ...(umamiWebsiteId ? { umamiWebsiteId } : {}),
+    ...(umamiScriptUrl ? { umamiScriptUrl } : {}),
     sessionSecret,
     sessionTtlSeconds,
     isProduction: env.NODE_ENV === 'production',
