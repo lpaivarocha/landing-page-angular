@@ -3,56 +3,56 @@
 [![CI & Deploy to VPS](https://github.com/lpaivarocha/landing-page-angular/actions/workflows/deploy.yml/badge.svg)](https://github.com/lpaivarocha/landing-page-angular/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Landing page pessoal e *dev log* minimalista *full-stack*, *self-hosted* e 100% open-source, com CMS próprio em Markdown, painel administrativo protegido e foco em segurança, privacidade e performance.
+Minimalist full-stack personal landing page and dev log — self-hosted and 100% open-source, featuring a custom Markdown CMS, protected admin panel, and a strong focus on security, privacy, and performance.
 
-## Arquitetura & Decisões Técnicas
+## Architecture & Technical Decisions
 
-- **Frontend:** Angular 22 (Standalone Components + Signals, `/admin` *lazy-loaded*), suporte a 3 idiomas (`PT`, `FR`, `EN` com detecção pelo navegador), tema adaptativo (`system` / `dark` / `light`) e renderizador Markdown próprio com sanitização contra XSS.
-- **Backend (`api/`):** Node.js 22, TypeScript, Fastify, Zod e `node:sqlite` (WAL mode + migrações versionadas). Autenticação com `scrypt` assíncrono, cookie `HttpOnly; SameSite=Strict` com revogação server-side (`jti`), verificação de `Origin` (CSRF), rate limit e **2FA TOTP (RFC 6238)** opcional sem dependências externas.
-- **Infraestrutura & CI/CD:** Docker Compose em rede interna isolada (`nginx-unprivileged` + API/SQLite + Caddy com HTTPS automático), com pipeline de verificação, build, publicação no GHCR e deploy via SSH no GitHub Actions.
-- **Privacidade *by design*:** nenhum dado pessoal, credencial ou banco `.sqlite` é versionado no repositório — conteúdo e perfil são gerenciados via `/admin` e segredos ficam isolados no ambiente de produção.
+- **Frontend:** Angular 22 (Standalone Components + Signals, lazy-loaded `/admin`), 3-language support (`EN`, `FR`, `PT` with browser language detection), adaptive theme (`system` / `dark` / `light`), and a custom Markdown renderer with XSS sanitization.
+- **Backend (`api/`):** Node.js 22, TypeScript, Fastify, Zod, and `node:sqlite` (WAL mode + versioned migrations). Authentication uses async `scrypt`, `HttpOnly; SameSite=Strict` cookies with server-side revocation (`jti`), `Origin` validation (CSRF), rate limiting, and optional **TOTP 2FA (RFC 6238)** with zero external dependencies.
+- **Infrastructure & CI/CD:** Docker Compose on an isolated internal network (`nginx-unprivileged` + API/SQLite + Caddy with automatic HTTPS), backed by a GitHub Actions pipeline for verification, builds, GHCR publishing, and SSH deployment.
+- **Privacy by design:** No personal data, credentials, or `.sqlite` databases are committed to the repository — profile details and posts are managed via `/admin`, and secrets remain isolated in the production environment.
 
-## Rodando Localmente
-*(No Windows PowerShell, use `npm.cmd` / `npx.cmd`.)*
+## Running Locally
+*(On Windows PowerShell, use `npm.cmd` / `npx.cmd`; on macOS/Linux, use `npm` / `npx`.)*
 
-### 1. Instalar dependências
+### 1. Install dependencies
 ```powershell
 npm.cmd install
 npm.cmd --prefix api install
 ```
 
-### 2. Subir a API (`http://localhost:3000`)
+### 2. Start the API (`http://localhost:3000`)
 ```powershell
 $env:ADMIN_USERNAME = "admin"
-$env:ADMIN_PASSWORD_HASH = (npm.cmd --prefix api run --silent hash-password -- "MinhaSenhaLocal123!")
-$env:SESSION_SECRET = "segredo-local-apenas-para-desenvolvimento-32chars"
-# Opcional — para testar 2FA (TOTP) localmente:
+$env:ADMIN_PASSWORD_HASH = (npm.cmd --prefix api run --silent hash-password -- "MyLocalPassword123!")
+$env:SESSION_SECRET = "local-dev-only-session-secret-32chars"
+# Optional — to test TOTP 2FA locally:
 # npm.cmd --prefix api run generate-totp
-# $env:ADMIN_TOTP_SECRET = "<BASE32_SECRET_GERADO>"
+# $env:ADMIN_TOTP_SECRET = "<GENERATED_BASE32_SECRET>"
 npm.cmd --prefix api run dev
 ```
 
-### 3. Subir o Frontend (`http://localhost:4200`)
+### 3. Start the Frontend (`http://localhost:4200`)
 ```powershell
 npm.cmd start
 ```
-O `proxy.conf.json` redireciona `/api/*` para `http://localhost:3000`. Acesse `http://localhost:4200/admin` para configurar perfil e publicar posts.
+`proxy.conf.json` forwards `/api/*` requests to `http://localhost:3000`. Open `http://localhost:4200/admin` to configure the profile and publish posts.
 
-## Testes & Build
+## Tests & Build
 ```powershell
-# API (testes por domínio + build TypeScript)
+# API (domain tests + TypeScript build)
 npm.cmd --prefix api test
 npm.cmd --prefix api run build
 
-# Frontend Angular (Vitest + build de produção)
+# Angular Frontend (Vitest + production build)
 npm.cmd test -- --watch=false
 npm.cmd run build
 
-# Contratos de deploy e privacidade
+# Deployment & privacy contract tests
 node --test scripts/deploy-config.spec.mjs
 ```
 
-## Documentação & Deploy
-- **Arquitetura:** [docs/project/architecture.md](docs/project/architecture.md)
-- **Decisões Arquiteturais (ADRs):** [docs/adr/](docs/adr/)
-- **Guia de Deploy em VPS (Ubuntu + Docker + Caddy):** [docs/deploy-vps.md](docs/deploy-vps.md)
+## Documentation & Deploy
+- **Architecture:** [docs/project/architecture.md](docs/project/architecture.md)
+- **Architecture Decision Records (ADRs):** [docs/adr/](docs/adr/)
+- **VPS Deployment Guide (Ubuntu + Docker + Caddy):** [docs/deploy-vps.md](docs/deploy-vps.md)
