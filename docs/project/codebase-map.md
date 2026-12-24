@@ -18,7 +18,8 @@ landing-page-angular/
 ├── docs/
 │   ├── project/                # overview.md, architecture.md, codebase-map.md
 │   ├── adr/                    # ADR-0001..0005 (runtime config [superseded], i18n, VPS deploy, CMS API, security/2FA)
-│   └── deploy-vps.md           # Guia passo a passo de bootstrap da VPS e GitHub Environment
+│   ├── deploy-vps.md           # Guia passo a passo de bootstrap da VPS e GitHub Environment
+│   └── security.md             # Mapa completo de segurança (GitHub Settings, CI/CD, VPS, Caddy e API)
 ├── public/                     # Assets públicos
 ├── scripts/                    # deploy-config.spec.mjs (testes de contrato de deploy/segurança)
 ├── src/
