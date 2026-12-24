@@ -202,6 +202,12 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
     assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*frame-ancestors 'none'[^"]*"/);
     assert.match(caddyfile, /Content-Security-Policy\s+"[^"]*base-uri 'self'[^"]*"/);
     assert.match(caddyfile, /Permissions-Policy/);
+    const adminHeaderMatch = /header\s+\/admin\*\s*\{([^}]*)\}/.exec(caddyfile);
+    assert.ok(adminHeaderMatch, 'Caddyfile must define a header /admin* block');
+    const adminHeaderBlock = adminHeaderMatch[1];
+    assert.match(adminHeaderBlock, /\bdefer\b/);
+    assert.match(adminHeaderBlock, /X-Robots-Tag\s+"noindex, nofollow"/);
+    assert.match(adminHeaderBlock, /Cache-Control\s+"no-store, max-age=0"/);
 
     const angularConfig = JSON.parse(readProjectFile('angular.json'));
     const prodStylesOpt =
@@ -322,6 +328,16 @@ describe('AC-04 / AC-08: Privacy & placeholder hygiene across deploy files and d
     assert.match(indexHtml, /property="og:title"/);
     assert.match(indexHtml, /property="og:description"/);
     assert.match(indexHtml, /name="twitter:card"/);
+  });
+
+  it('configures Dependabot weekly npm updates for root and api workspaces', () => {
+    const dependabot = readProjectFile('.github/dependabot.yml');
+    assert.equal(dependabot.includes('\t'), false, 'dependabot.yml must not contain tab characters');
+    assert.match(dependabot, /^version:\s*2\s*$/m);
+    assert.match(dependabot, /package-ecosystem:\s*"?npm"?/);
+    assert.match(dependabot, /directory:\s*"?\/"?\s*$/m);
+    assert.match(dependabot, /directory:\s*"?\/api"?\s*$/m);
+    assert.match(dependabot, /interval:\s*"?weekly"?/);
   });
 
   it('contains no private keys, emails, non-example public IPv4 addresses, or personal domain strings', () => {

@@ -33,6 +33,10 @@ export function registerAdminRoutes(
   const requireAuth = buildRequireAuth(deps.config, deps.revokedSessionsRepo);
 
   app.register(async function adminScope(scoped) {
+    scoped.addHook('onSend', async (_request, reply, payload) => {
+      reply.header('Cache-Control', 'no-store');
+      return payload;
+    });
     scoped.addHook('preHandler', requireSameOrigin);
     scoped.addHook('preHandler', requireAuth);
 
