@@ -22,9 +22,9 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
         run: |
           echo "Branch de origem: $HEAD_REF"
-          if echo "$HEAD_REF" | grep -Eq '^(feature|hotfix)/.+'; then
-            echo "OK: A branch '$HEAD_REF' segue o padrao permitido (feature/* ou hotfix/*)."
+          if echo "$HEAD_REF" | grep -Eq '^(feature|hotfix|dependabot)/.+'; then
+            echo "OK: A branch '$HEAD_REF' segue o padrao permitido (feature/*, hotfix/* ou dependabot/*)."
           else
-            echo "::error::PRs para a branch 'main' devem vir exclusivamente de branches 'feature/*' ou 'hotfix/*'. Branch atual: '$HEAD_REF'"
+            echo "::error::PRs para a branch 'main' devem vir exclusivamente de branches 'feature/*', 'hotfix/*' ou 'dependabot/*'. Branch atual: '$HEAD_REF'"
             exit 1
           fi

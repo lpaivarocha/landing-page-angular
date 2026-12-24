@@ -330,7 +330,7 @@ describe('AC-04 / AC-08: Privacy & placeholder hygiene across deploy files and d
     assert.match(indexHtml, /name="twitter:card"/);
   });
 
-  it('configures Dependabot weekly npm updates for root and api workspaces', () => {
+  it('configures Dependabot security-only npm updates (limit 0) and allows dependabot/* PR branches', () => {
     const dependabot = readProjectFile('.github/dependabot.yml');
     assert.equal(dependabot.includes('\t'), false, 'dependabot.yml must not contain tab characters');
     assert.match(dependabot, /^version:\s*2\s*$/m);
@@ -338,6 +338,14 @@ describe('AC-04 / AC-08: Privacy & placeholder hygiene across deploy files and d
     assert.match(dependabot, /directory:\s*"?\/"?\s*$/m);
     assert.match(dependabot, /directory:\s*"?\/api"?\s*$/m);
     assert.match(dependabot, /interval:\s*"?weekly"?/);
+    assert.equal(
+      (dependabot.match(/^\s+open-pull-requests-limit:\s*0\s*$/gm) ?? []).length,
+      2,
+      'dependabot.yml must set open-pull-requests-limit: 0 for both root and api',
+    );
+
+    const prBranchCheck = readProjectFile('.github/workflows/pr-branch-check.yml');
+    assert.match(prBranchCheck, /\^\(feature\|hotfix\|dependabot\)\/\.\+/);
   });
 
   it('contains no private keys, emails, non-example public IPv4 addresses, or personal domain strings', () => {
