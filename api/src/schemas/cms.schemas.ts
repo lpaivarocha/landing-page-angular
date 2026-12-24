@@ -121,7 +121,7 @@ export const profileUpdateSchema = z.object({
       linkedin: optionalSafeUrlSchema,
       github: optionalSafeUrlSchema,
     })
-    .default({}),
+    .default({ linkedin: undefined, github: undefined }),
 });
 
 export const projectHighlightSchema = z.object({
