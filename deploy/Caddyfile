@@ -28,6 +28,12 @@ analytics.{$APP_DOMAIN} {
 		-Server
 	}
 
+	header /admin* {
+		defer
+		X-Robots-Tag "noindex, nofollow"
+		Cache-Control "no-store, max-age=0"
+	}
+
 	handle /robots.txt {
 		rewrite * /api/seo/robots.txt
 		reverse_proxy api:3000

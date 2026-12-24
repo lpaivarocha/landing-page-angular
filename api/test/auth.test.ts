@@ -375,4 +375,232 @@ describe('API Auth & Security Tests', () => {
       await twoFactorApp.close();
     }
   });
+
+  it('sets Cache-Control: no-store on /api/auth/* and /api/admin/* without affecting public routes', async () => {
+    const unauthAdmin = await app.inject({ method: 'GET', url: '/api/admin/posts' });
+    assert.equal(unauthAdmin.statusCode, 401);
+    assert.equal(unauthAdmin.headers['cache-control'], 'no-store');
+
+    const unauthMe = await app.inject({ method: 'GET', url: '/api/auth/me' });
+    assert.equal(unauthMe.statusCode, 401);
+    assert.equal(unauthMe.headers['cache-control'], 'no-store');
+
+    const loginRes = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD },
+    });
+    assert.equal(loginRes.statusCode, 200);
+    assert.equal(loginRes.headers['cache-control'], 'no-store');
+    const cookie = extractSessionCookie(loginRes.headers['set-cookie']);
+
+    const authAdmin = await app.inject({
+      method: 'GET',
+      url: '/api/admin/posts',
+      headers: { cookie },
+    });
+    assert.equal(authAdmin.statusCode, 200);
+    assert.equal(authAdmin.headers['cache-control'], 'no-store');
+
+    const logoutRes = await app.inject({
+      method: 'POST',
+      url: '/api/auth/logout',
+      headers: { cookie },
+    });
+    assert.equal(logoutRes.statusCode, 200);
+    assert.equal(logoutRes.headers['cache-control'], 'no-store');
+
+    const badPayload = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      payload: {},
+    });
+    assert.equal(badPayload.statusCode, 400);
+    assert.equal(badPayload.headers['cache-control'], 'no-store');
+
+    const crossOrigin = await app.inject({
+      method: 'POST',
+      url: '/api/auth/login',
+      headers: { host: 'example.com', origin: 'https://evil.example' },
+      payload: { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD },
+    });
+    assert.equal(crossOrigin.statusCode, 403);
+    assert.equal(crossOrigin.headers['cache-control'], 'no-store');
+
+    const publicPosts = await app.inject({ method: 'GET', url: '/api/posts' });
+    assert.equal(publicPosts.statusCode, 200);
+    assert.equal(publicPosts.headers['cache-control'], 'no-cache');
+  });
+
+  it('enforces requireSameOrigin on /api/auth/login and /api/auth/verify-2fa', async () => {
+    const totpSecret = generateTotpSecret();
+    const twoFactorApp = await buildApp(
+      createTestConfig({ adminTotpSecret: totpSecret, rateLimitMax: 20 }),
+    );
+    try {
+      const crossOriginLogin = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: {
+          host: 'example.com',
+          origin: 'https://evil.example',
+        },
+        payload: { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD },
+      });
+      assert.equal(crossOriginLogin.statusCode, 403);
+
+      const sameOriginLogin = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: {
+          host: 'example.com',
+          origin: 'https://example.com',
+        },
+        payload: { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD },
+      });
+      assert.equal(sameOriginLogin.statusCode, 200);
+      const { challengeToken } = sameOriginLogin.json() as { challengeToken: string };
+      const validCode = generateTotpCode(totpSecret);
+
+      const crossOrigin2fa = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/verify-2fa',
+        headers: {
+          host: 'example.com',
+          origin: 'https://evil.example',
+        },
+        payload: { challengeToken, code: validCode },
+      });
+      assert.equal(crossOrigin2fa.statusCode, 403);
+
+      const sameOrigin2fa = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/verify-2fa',
+        headers: {
+          host: 'example.com',
+          origin: 'https://example.com',
+        },
+        payload: { challengeToken, code: validCode },
+      });
+      assert.equal(sameOrigin2fa.statusCode, 200);
+    } finally {
+      await twoFactorApp.close();
+    }
+  });
+
+  it('logs structured warnings on auth/2FA failures without leaking secrets', async () => {
+    const totpSecret = generateTotpSecret();
+    const twoFactorApp = await buildApp(
+      createTestConfig({ adminTotpSecret: totpSecret, rateLimitMax: 20 }),
+    );
+    const warnings: Array<{ obj: Record<string, unknown>; msg?: string }> = [];
+    twoFactorApp.addHook('onRequest', async (request) => {
+      request.log.warn = ((obj: Record<string, unknown>, msg?: string) => {
+        warnings.push({ obj, msg });
+      }) as typeof request.log.warn;
+    });
+
+    try {
+      const secretPassword = 'WrongSecretPassword!999';
+      const badLogin = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        payload: { username: TEST_ADMIN_USERNAME, password: secretPassword },
+      });
+      assert.equal(badLogin.statusCode, 401);
+
+      const step1 = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        payload: { username: TEST_ADMIN_USERNAME, password: TEST_ADMIN_PASSWORD },
+      });
+      assert.equal(step1.statusCode, 200);
+      const { challengeToken } = step1.json() as { challengeToken: string };
+
+      const badChallenge = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/verify-2fa',
+        payload: { challengeToken: 'fake-token-secret-123', code: '123456' },
+      });
+      assert.equal(badChallenge.statusCode, 401);
+
+      const validCode = generateTotpCode(totpSecret);
+      const wrongCode = validCode === '000000' ? '999999' : '000000';
+      const badTotp = await twoFactorApp.inject({
+        method: 'POST',
+        url: '/api/auth/verify-2fa',
+        payload: { challengeToken, code: wrongCode },
+      });
+      assert.equal(badTotp.statusCode, 401);
+
+      assert.equal(warnings.length, 3);
+      assert.equal(warnings[0].obj.event, 'auth_login_failed');
+      assert.equal(warnings[0].obj.reason, 'invalid_credentials');
+      assert.equal(typeof warnings[0].obj.ip, 'string');
+
+      assert.equal(warnings[1].obj.event, 'auth_2fa_failed');
+      assert.equal(warnings[1].obj.reason, 'invalid_challenge');
+
+      assert.equal(warnings[2].obj.event, 'auth_2fa_failed');
+      assert.equal(warnings[2].obj.reason, 'invalid_totp');
+
+      const serialized = JSON.stringify(warnings);
+      assert.equal(serialized.includes(secretPassword), false);
+      assert.equal(serialized.includes(challengeToken), false);
+      assert.equal(serialized.includes('fake-token-secret-123'), false);
+      assert.equal(serialized.includes(wrongCode), false);
+    } finally {
+      await twoFactorApp.close();
+    }
+  });
+
+  it('masks unexpected 5xx errors via global error handler while preserving 4xx responses', async () => {
+    const isolatedApp = await buildApp(createTestConfig());
+    const loggedErrors: Array<{ obj: Record<string, unknown>; msg?: string }> = [];
+    isolatedApp.addHook('onRequest', async (request) => {
+      request.log.error = ((obj: Record<string, unknown>, msg?: string) => {
+        loggedErrors.push({ obj, msg });
+      }) as typeof request.log.error;
+    });
+    isolatedApp.get('/api/test-internal-boom', async () => {
+      throw new Error('SQLITE_CORRUPT: internal database detail');
+    });
+    isolatedApp.get('/api/test-service-unavailable', async () => {
+      const err = new Error('Upstream secret detail') as Error & { statusCode?: number };
+      err.statusCode = 503;
+      throw err;
+    });
+
+    try {
+      const boomRes = await isolatedApp.inject({
+        method: 'GET',
+        url: '/api/test-internal-boom',
+      });
+      assert.equal(boomRes.statusCode, 500);
+      assert.deepEqual(boomRes.json(), { error: 'Internal server error' });
+      assert.equal(boomRes.body.includes('SQLITE_CORRUPT'), false);
+
+      const upstreamRes = await isolatedApp.inject({
+        method: 'GET',
+        url: '/api/test-service-unavailable',
+      });
+      assert.equal(upstreamRes.statusCode, 500);
+      assert.deepEqual(upstreamRes.json(), { error: 'Internal server error' });
+      assert.equal(upstreamRes.body.includes('Upstream secret detail'), false);
+      assert.equal(loggedErrors.length, 2);
+
+      const badJsonRes = await isolatedApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: { 'content-type': 'application/json' },
+        payload: '{"broken":',
+      });
+      assert.equal(badJsonRes.statusCode, 400);
+      assert.equal(typeof badJsonRes.json().error, 'string');
+      assert.equal(badJsonRes.json().stack, undefined);
+      assert.equal(badJsonRes.headers['cache-control'], 'no-store');
+    } finally {
+      await isolatedApp.close();
+    }
+  });
 });
