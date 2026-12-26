@@ -4,12 +4,21 @@
   <p class="muted subtitle">{{ i18n.t().postsSubtitle }}</p>
 </section>
 
-@if (isLoaded() && posts().length === 0) {
+@if (loadStatus() === 'loading') {
+  <section class="empty-state" role="status" aria-live="polite" data-testid="posts-loading">
+    <p class="muted">{{ i18n.t().postsLoading }}</p>
+  </section>
+} @else if (loadStatus() === 'error') {
+  <section class="empty-state" role="alert" data-testid="posts-error">
+    <h2>{{ i18n.t().postsErrorTitle }}</h2>
+    <p class="muted">{{ i18n.t().postsErrorDescription }}</p>
+  </section>
+} @else if (posts().length === 0) {
   <section class="empty-state" data-testid="posts-empty">
     <h2>{{ i18n.t().postsEmptyTitle }}</h2>
     <p class="muted">{{ i18n.t().postsEmptyDescription }}</p>
   </section>
-} @else if (posts().length > 0) {
+} @else {
   <div class="post-list">
     @for (post of posts(); track post.slug) {
       <article class="card post-card" data-testid="post-card">

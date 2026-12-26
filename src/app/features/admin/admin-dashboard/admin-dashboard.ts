@@ -94,6 +94,7 @@ export class AdminDashboardComponent implements OnInit {
   protected readonly saving = signal(false);
   protected readonly feedbackMessage = signal<string | null>(null);
   protected readonly errorMessage = signal<string | null>(null);
+  private redirectingToLogin = false;
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.loadPosts(), this.loadProjects(), this.runtimeConfig.refresh()]);
@@ -129,15 +130,21 @@ export class AdminDashboardComponent implements OnInit {
 
     try {
       const current = this.editingPost();
-      if (current !== null) {
-        await this.adminApi.updatePost(current.id, payload);
-      } else {
-        await this.adminApi.createPost(payload);
+      const saved =
+        current !== null
+          ? await this.adminApi.updatePost(current.id, payload)
+          : await this.adminApi.createPost(payload);
+      if (saved) {
+        this.posts.update((items) =>
+          current !== null
+            ? items.map((item) => (item.id === saved.id ? saved : item))
+            : [saved, ...items.filter((item) => item.id !== saved.id)],
+        );
       }
+      this.editingPost.set(null);
+      this.editorResetCounter.update((c) => c + 1);
       const reloaded = await this.loadPosts();
       if (reloaded) {
-        this.editingPost.set(null);
-        this.editorResetCounter.update((c) => c + 1);
         this.feedbackMessage.set(this.i18n.t().adminSaved);
       }
     } catch (err) {
@@ -152,6 +159,7 @@ export class AdminDashboardComponent implements OnInit {
     this.errorMessage.set(null);
     try {
       await this.adminApi.deletePost(post.id);
+      this.posts.update((items) => items.filter((item) => item.id !== post.id));
       if (this.editingPost()?.id === post.id) {
         this.editingPost.set(null);
         this.editorResetCounter.update((c) => c + 1);
@@ -184,15 +192,21 @@ export class AdminDashboardComponent implements OnInit {
 
     try {
       const current = this.editingProject();
-      if (current !== null) {
-        await this.adminApi.updateProject(current.id, payload);
-      } else {
-        await this.adminApi.createProject(payload);
+      const saved =
+        current !== null
+          ? await this.adminApi.updateProject(current.id, payload)
+          : await this.adminApi.createProject(payload);
+      if (saved) {
+        this.projects.update((items) =>
+          current !== null
+            ? items.map((item) => (item.id === saved.id ? saved : item))
+            : [saved, ...items.filter((item) => item.id !== saved.id)],
+        );
       }
+      this.editingProject.set(null);
+      this.projectEditorResetCounter.update((c) => c + 1);
       const reloaded = await this.loadProjects();
       if (reloaded) {
-        this.editingProject.set(null);
-        this.projectEditorResetCounter.update((c) => c + 1);
         this.feedbackMessage.set(this.i18n.t().adminSaved);
       }
     } catch (err) {
@@ -207,6 +221,7 @@ export class AdminDashboardComponent implements OnInit {
     this.errorMessage.set(null);
     try {
       await this.adminApi.deleteProject(project.id);
+      this.projects.update((items) => items.filter((item) => item.id !== project.id));
       if (this.editingProject()?.id === project.id) {
         this.editingProject.set(null);
         this.projectEditorResetCounter.update((c) => c + 1);
@@ -227,8 +242,12 @@ export class AdminDashboardComponent implements OnInit {
 
     try {
       await this.adminApi.updateProfile(profile);
-      await this.runtimeConfig.refresh();
-      this.feedbackMessage.set(this.i18n.t().adminSaved);
+      const refreshed = await this.runtimeConfig.refresh();
+      if (refreshed) {
+        this.feedbackMessage.set(this.i18n.t().adminSaved);
+      } else {
+        this.errorMessage.set(this.i18n.t().adminSaveError);
+      }
     } catch (err) {
       await this.handleApiError(err);
     } finally {
@@ -237,8 +256,13 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   protected async logout(): Promise<void> {
-    await this.auth.logout();
-    await this.router.navigateByUrl('/admin/login');
+    try {
+      await this.auth.logout();
+    } catch {
+      this.auth.clearSession();
+    } finally {
+      await this.router.navigateByUrl('/admin/login');
+    }
   }
 
   private async loadPosts(): Promise<boolean> {
@@ -263,7 +287,18 @@ export class AdminDashboardComponent implements OnInit {
 
   private async handleApiError(err: unknown): Promise<void> {
     if (err instanceof HttpErrorResponse && err.status === 401) {
-      await this.router.navigateByUrl('/admin/login');
+      this.auth.clearSession();
+      if (!this.redirectingToLogin) {
+        this.redirectingToLogin = true;
+        try {
+          const navigated = await this.router.navigateByUrl('/admin/login');
+          if (!navigated) {
+            this.redirectingToLogin = false;
+          }
+        } catch {
+          this.redirectingToLogin = false;
+        }
+      }
       return;
     }
     this.errorMessage.set(resolveAdminErrorMessage(err, this.i18n.t()));

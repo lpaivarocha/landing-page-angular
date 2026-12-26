@@ -2,7 +2,17 @@
   <a routerLink="/" class="back-link">← {{ i18n.t().postBackToList }}</a>
 </div>
 
-@if (isLoaded() && !post()) {
+@if (loadStatus() === 'loading') {
+  <section class="empty-state" role="status" aria-live="polite" data-testid="post-loading">
+    <p class="muted">{{ i18n.t().postLoading }}</p>
+  </section>
+} @else if (loadStatus() === 'error') {
+  <section class="empty-state" role="alert" data-testid="post-error">
+    <h1>{{ i18n.t().postErrorTitle }}</h1>
+    <p class="muted">{{ i18n.t().postErrorDescription }}</p>
+    <a routerLink="/">{{ i18n.t().postBackToList }}</a>
+  </section>
+} @else if (!post()) {
   <section class="empty-state" data-testid="post-not-found">
     <h1>{{ i18n.t().postNotFoundTitle }}</h1>
     <p class="muted">{{ i18n.t().postNotFoundDescription }}</p>

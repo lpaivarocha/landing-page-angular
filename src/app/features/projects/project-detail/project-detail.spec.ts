@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
 import { ProjectDetailComponent } from './project-detail';
 import { PROJECT_PROVIDER } from '../../../core/ports/project-provider.port';
 import { ProjectRecord } from '../../../core/models/project.model';
@@ -105,7 +105,7 @@ describe('ProjectDetailComponent (AC-06)', () => {
     expect(el.querySelector('a.back-link')?.getAttribute('href')).toBe('/projects');
   });
 
-  it('omits highlights strip and cover image when not provided', async () => {
+  it('omits highlights strip and external links when not provided', async () => {
     const minimalProject: ProjectRecord = {
       slug: 'minimal-project',
       projectStatus: 'open-source',
@@ -145,6 +145,89 @@ describe('ProjectDetailComponent (AC-06)', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="project-highlights"]')).toBeNull();
-    expect(el.querySelector('figure.hero-cover')).toBeNull();
+    expect(el.querySelector('[data-testid="detail-github"]')).toBeNull();
+    expect(el.querySelector('[data-testid="detail-demo"]')).toBeNull();
+  });
+
+  it('renders loading state while fetching project', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ProjectDetailComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ slug: 'demo-app' })) },
+        },
+        {
+          provide: PROJECT_PROVIDER,
+          useValue: {
+            listProjects: () => of([]),
+            getProjectBySlug: () => NEVER,
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ProjectDetailComponent);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="project-loading"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="project-not-found"]')).toBeNull();
+  });
+
+  it('renders error state instead of not-found when API fails', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ProjectDetailComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(convertToParamMap({ slug: 'demo-app' })) },
+        },
+        {
+          provide: PROJECT_PROVIDER,
+          useValue: {
+            listProjects: () => of([]),
+            getProjectBySlug: () => throwError(() => new Error('500 Server Error')),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ProjectDetailComponent);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="project-error"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="project-not-found"]')).toBeNull();
+  });
+
+  it('resets to loading state when route slug changes to prevent stale content flash', async () => {
+    const paramMap$ = new BehaviorSubject<ParamMap>(convertToParamMap({ slug: 'demo-app' }));
+
+    await TestBed.configureTestingModule({
+      imports: [ProjectDetailComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: paramMap$.asObservable() } },
+        {
+          provide: PROJECT_PROVIDER,
+          useValue: {
+            listProjects: () => of([]),
+            getProjectBySlug: (slug: string) => (slug === 'demo-app' ? of(SAMPLE_PROJECT) : NEVER),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ProjectDetailComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Demo App');
+
+    paramMap$.next(convertToParamMap({ slug: 'other-app' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="project-loading"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.project-article')).toBeNull();
   });
 });

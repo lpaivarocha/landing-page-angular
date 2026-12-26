@@ -43,7 +43,7 @@ describe('RuntimeConfigService (AC-03, AC-05)', () => {
     expect(service.config().socialLinks.github).toBeUndefined();
   });
 
-  it('discards unsafe avatarUrl protocols', async () => {
+  it('discards unsafe and non-HTTPS avatarUrl protocols', async () => {
     const loadPromise = service.load();
 
     const req = httpMock.expectOne('/api/profile');
@@ -56,7 +56,17 @@ describe('RuntimeConfigService (AC-03, AC-05)', () => {
     });
 
     await loadPromise;
+    expect(service.config().avatarUrl).toBeUndefined();
 
+    const httpAvatarPromise = service.load();
+    httpMock.expectOne('/api/profile').flush({
+      displayName: 'Dev User',
+      avatarUrl: 'http://example.com/avatar.png',
+      role: {},
+      bio: {},
+      socialLinks: {},
+    });
+    await httpAvatarPromise;
     expect(service.config().avatarUrl).toBeUndefined();
   });
 
@@ -103,5 +113,24 @@ describe('RuntimeConfigService (AC-03, AC-05)', () => {
     });
     await p2;
     expect(service.config().analytics).toBeUndefined();
+  });
+
+  it('refresh() returns true on success and false while preserving previous state on failure', async () => {
+    const okPromise = service.refresh();
+    httpMock.expectOne('/api/profile').flush({
+      displayName: 'Saved Name',
+      role: {},
+      bio: {},
+      socialLinks: {},
+    });
+    expect(await okPromise).toBe(true);
+    expect(service.config().displayName).toBe('Saved Name');
+
+    const failPromise = service.refresh();
+    httpMock
+      .expectOne('/api/profile')
+      .flush('Unavailable', { status: 503, statusText: 'Service Unavailable' });
+    expect(await failPromise).toBe(false);
+    expect(service.config().displayName).toBe('Saved Name');
   });
 });

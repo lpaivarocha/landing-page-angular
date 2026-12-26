@@ -18,6 +18,11 @@ export class AuthService {
   readonly authenticated = this.authState.asReadonly();
   readonly username = this.userState.asReadonly();
 
+  clearSession(): void {
+    this.authState.set(false);
+    this.userState.set(null);
+  }
+
   async checkSession(): Promise<boolean> {
     try {
       const res = await firstValueFrom(this.http.get<AuthResponse>('/api/auth/me'));
@@ -26,8 +31,7 @@ export class AuthService {
       this.userState.set(ok ? (res.username ?? null) : null);
       return ok;
     } catch {
-      this.authState.set(false);
-      this.userState.set(null);
+      this.clearSession();
       return false;
     }
   }
@@ -37,8 +41,7 @@ export class AuthService {
       this.http.post<AuthResponse>('/api/auth/login', { username, password }),
     );
     if (res?.requiresTwoFactor) {
-      this.authState.set(false);
-      this.userState.set(null);
+      this.clearSession();
       return res;
     }
     const ok = Boolean(res?.authenticated);
@@ -52,16 +55,19 @@ export class AuthService {
       this.http.post<AuthResponse>('/api/auth/verify-2fa', { challengeToken, code }),
     );
     const ok = Boolean(res?.authenticated);
-    this.authState.set(ok);
-    this.userState.set(ok ? (res?.username ?? null) : null);
+    if (!ok) {
+      this.clearSession();
+      throw new Error('Two-factor authentication failed');
+    }
+    this.authState.set(true);
+    this.userState.set(res.username ?? null);
   }
 
   async logout(): Promise<void> {
     try {
       await firstValueFrom(this.http.post<AuthResponse>('/api/auth/logout', {}));
     } finally {
-      this.authState.set(false);
-      this.userState.set(null);
+      this.clearSession();
     }
   }
 }

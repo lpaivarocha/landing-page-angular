@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map, of } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { ProjectProvider } from '../ports/project-provider.port';
 import { ProjectRecord } from '../models/project.model';
 
@@ -19,8 +19,10 @@ export class ApiProjectProvider implements ProjectProvider {
     if (!cleanSlug) {
       return of(null);
     }
-    return this.http
-      .get<ProjectRecord>(`/api/projects/${encodeURIComponent(cleanSlug)}`)
-      .pipe(catchError(() => of(null)));
+    return this.http.get<ProjectRecord>(`/api/projects/${encodeURIComponent(cleanSlug)}`).pipe(
+      catchError((err: unknown) =>
+        err instanceof HttpErrorResponse && err.status === 404 ? of(null) : throwError(() => err),
+      ),
+    );
   }
 }
