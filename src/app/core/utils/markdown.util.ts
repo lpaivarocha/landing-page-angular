@@ -9,7 +9,7 @@ function escapeHtml(raw: string): string {
 
 function sanitizeLinkUrl(rawUrl: string): string | null {
   const trimmed = rawUrl.trim();
-  if (!trimmed) {
+  if (!trimmed || /[\u0000-\u001f]/.test(trimmed)) {
     return null;
   }
   if (trimmed.startsWith('/')) {
@@ -18,7 +18,9 @@ function sanitizeLinkUrl(rawUrl: string): string | null {
     }
     try {
       const parsed = new URL(trimmed, 'https://local.invalid');
-      return parsed.origin === 'https://local.invalid' ? trimmed : null;
+      return parsed.origin === 'https://local.invalid'
+        ? `${parsed.pathname}${parsed.search}${parsed.hash}`
+        : null;
     } catch {
       return null;
     }
@@ -47,6 +49,8 @@ function sanitizeHttpsImageUrl(rawUrl: string): string | null {
 }
 
 const STANDALONE_IMAGE_REGEX = /^!\[([^\]]*)\]\((.+)\)$/;
+const FENCE_OPEN_REGEX = /^```(.*)$/;
+const SAFE_LANG_REGEX = /^[a-zA-Z0-9_-]+$/;
 
 function formatInline(escapedText: string): string {
   const tokens: string[] = [];
@@ -102,9 +106,10 @@ export function renderMarkdownToSafeHtml(markdown: string): string {
       continue;
     }
 
-    const fenceMatch = /^```([a-zA-Z0-9_-]*)\s*$/.exec(trimmed);
+    const fenceMatch = FENCE_OPEN_REGEX.exec(trimmed);
     if (fenceMatch) {
-      const lang = fenceMatch[1];
+      const rawLang = fenceMatch[1].trim().split(/\s+/)[0] ?? '';
+      const lang = SAFE_LANG_REGEX.test(rawLang) ? rawLang : '';
       const codeLines: string[] = [];
       index++;
       while (index < lines.length && !/^```\s*$/.test(lines[index].trim())) {
@@ -127,7 +132,7 @@ export function renderMarkdownToSafeHtml(markdown: string): string {
         const escapedAlt = escapeHtml(rawAlt);
         const caption = escapedAlt ? `<figcaption>${escapedAlt}</figcaption>` : '';
         htmlParts.push(
-          `<figure class="md-figure"><img src="${escapeHtml(safeSrc)}" alt="${escapedAlt}" loading="lazy" decoding="async">${caption}</figure>`,
+          `<figure class="md-figure"><img src="${escapeHtml(safeSrc)}" alt="${escapedAlt}">${caption}</figure>`,
         );
       } else if (rawAlt) {
         htmlParts.push(`<p>${escapeHtml(rawAlt)}</p>`);
@@ -178,11 +183,12 @@ export function renderMarkdownToSafeHtml(markdown: string): string {
     }
 
     const paraLines: string[] = [];
+    const startIndex = index;
     while (index < lines.length) {
       const nextTrimmed = lines[index].trim();
       if (
         !nextTrimmed ||
-        /^```/.test(nextTrimmed) ||
+        FENCE_OPEN_REGEX.test(nextTrimmed) ||
         STANDALONE_IMAGE_REGEX.test(nextTrimmed) ||
         /^#{1,3}\s+/.test(nextTrimmed) ||
         /^>\s?/.test(nextTrimmed) ||
@@ -192,6 +198,10 @@ export function renderMarkdownToSafeHtml(markdown: string): string {
         break;
       }
       paraLines.push(formatInline(escapeHtml(nextTrimmed)));
+      index++;
+    }
+    if (index === startIndex) {
+      paraLines.push(formatInline(escapeHtml(trimmed)));
       index++;
     }
     htmlParts.push(`<p>${paraLines.join('<br>')}</p>`);
