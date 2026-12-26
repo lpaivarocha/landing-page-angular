@@ -48,7 +48,6 @@ export interface UiTranslations {
   notFoundTitle: string;
   notFoundDescription: string;
   notFoundBackHome: string;
-  footerTagline: string;
   adminLoginTitle: string;
   adminUsername: string;
   adminPassword: string;
@@ -132,7 +131,6 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     notFoundTitle: 'Page introuvable',
     notFoundDescription: 'La page demandée n’existe pas.',
     notFoundBackHome: 'Retour à l’accueil',
-    footerTagline: 'Construit avec Angular · Minimal Dark',
     adminLoginTitle: 'Connexion administration',
     adminUsername: 'Utilisateur',
     adminPassword: 'Mot de passe',
@@ -214,7 +212,6 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     notFoundTitle: 'Página não encontrada',
     notFoundDescription: 'A página solicitada não existe.',
     notFoundBackHome: 'Voltar para o início',
-    footerTagline: 'Construído com Angular · Minimal Dark',
     adminLoginTitle: 'Login administrativo',
     adminUsername: 'Usuário',
     adminPassword: 'Senha',
@@ -296,7 +293,6 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     notFoundTitle: 'Page not found',
     notFoundDescription: 'The requested page does not exist.',
     notFoundBackHome: 'Back to home',
-    footerTagline: 'Built with Angular · Minimal Dark',
     adminLoginTitle: 'Admin sign in',
     adminUsername: 'Username',
     adminPassword: 'Password',

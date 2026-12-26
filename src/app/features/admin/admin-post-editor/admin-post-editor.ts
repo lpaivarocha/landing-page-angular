@@ -151,7 +151,7 @@ export class AdminPostEditorComponent {
         next[loc] = {
           title: t.title ?? '',
           summary: t.summary ?? '',
-          content: t.content ?? (t.paragraphs ? t.paragraphs.join('\n\n') : ''),
+          content: t.content ?? '',
         };
       }
     }
