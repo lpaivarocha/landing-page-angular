@@ -77,4 +77,35 @@ describe('AuthService (AC-07)', () => {
     expect(service.authenticated()).toBe(true);
     expect(service.username()).toBe('admin');
   });
+
+  it('clears local session via clearSession() and even when logout request fails', async () => {
+    const loginPromise = service.login('admin', 'secret');
+    httpMock.expectOne('/api/auth/login').flush({ authenticated: true, username: 'admin' });
+    await loginPromise;
+
+    service.clearSession();
+    expect(service.authenticated()).toBe(false);
+    expect(service.username()).toBeNull();
+
+    const reloginPromise = service.login('admin', 'secret');
+    httpMock.expectOne('/api/auth/login').flush({ authenticated: true, username: 'admin' });
+    await reloginPromise;
+
+    const logoutPromise = service.logout();
+    httpMock
+      .expectOne('/api/auth/logout')
+      .flush({ error: 'Server error' }, { status: 500, statusText: 'Internal Server Error' });
+
+    await expect(logoutPromise).rejects.toBeTruthy();
+    expect(service.authenticated()).toBe(false);
+    expect(service.username()).toBeNull();
+  });
+
+  it('throws when verifyTwoFactor responds 200 with authenticated=false', async () => {
+    const verifyPromise = service.verifyTwoFactor('token', '000000');
+    httpMock.expectOne('/api/auth/verify-2fa').flush({ authenticated: false });
+
+    await expect(verifyPromise).rejects.toThrow();
+    expect(service.authenticated()).toBe(false);
+  });
 });

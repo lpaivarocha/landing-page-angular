@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { PostListComponent } from './post-list';
 import { CONTENT_PROVIDER, ContentProvider } from '../../../core/ports/content-provider.port';
 import { PostRecord } from '../../../core/models/post.model';
@@ -10,8 +10,8 @@ describe('PostListComponent (AC-01)', () => {
     localStorage.clear();
   });
 
-  it('renders posts sorted by publishedAt descending', async () => {
-    const unsortedPosts: PostRecord[] = [
+  it('renders posts preserving provider order', async () => {
+    const orderedPosts: PostRecord[] = [
       {
         slug: 'first-old',
         publishedAt: '2026-01-10',
@@ -31,7 +31,7 @@ describe('PostListComponent (AC-01)', () => {
     ];
 
     const providerMock: ContentProvider = {
-      listPosts: () => of(unsortedPosts),
+      listPosts: () => of(orderedPosts),
       getPostBySlug: () => of(null),
     };
 
@@ -47,7 +47,25 @@ describe('PostListComponent (AC-01)', () => {
       fixture.nativeElement.querySelectorAll('[data-testid="post-card"] h2'),
     ).map((el) => (el as HTMLElement).textContent?.trim());
 
-    expect(titles).toEqual(['Nouvel article', 'Ancien article']);
+    expect(titles).toEqual(['Ancien article', 'Nouvel article']);
+  });
+
+  it('renders loading state while posts are being fetched', async () => {
+    const pendingProvider: ContentProvider = {
+      listPosts: () => NEVER,
+      getPostBySlug: () => of(null),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [PostListComponent],
+      providers: [provideRouter([]), { provide: CONTENT_PROVIDER, useValue: pendingProvider }],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(PostListComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="posts-loading"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="posts-empty"]')).toBeNull();
   });
 
   it('renders translated empty state when there are no posts', async () => {
@@ -66,5 +84,23 @@ describe('PostListComponent (AC-01)', () => {
 
     const empty = fixture.nativeElement.querySelector('[data-testid="posts-empty"]');
     expect(empty).not.toBeNull();
+  });
+
+  it('renders error state instead of empty state when loading posts fails', async () => {
+    const failingProvider: ContentProvider = {
+      listPosts: () => throwError(() => new Error('Network error')),
+      getPostBySlug: () => of(null),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [PostListComponent],
+      providers: [provideRouter([]), { provide: CONTENT_PROVIDER, useValue: failingProvider }],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(PostListComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="posts-error"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="posts-empty"]')).toBeNull();
   });
 });

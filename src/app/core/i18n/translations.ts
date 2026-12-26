@@ -14,12 +14,18 @@ export interface UiTranslations {
   postsEyebrow: string;
   postsHeading: string;
   postsSubtitle: string;
+  postsLoading: string;
   postsEmptyTitle: string;
   postsEmptyDescription: string;
+  postsErrorTitle: string;
+  postsErrorDescription: string;
   postsReadMore: string;
   postBackToList: string;
+  postLoading: string;
   postNotFoundTitle: string;
   postNotFoundDescription: string;
+  postErrorTitle: string;
+  postErrorDescription: string;
   postFallbackNotice: string;
   projectsEyebrow: string;
   projectsHeading: string;
@@ -34,8 +40,11 @@ export interface UiTranslations {
   projectGitHub: string;
   projectViewGitHub: string;
   projectLiveDemo: string;
+  projectLoading: string;
   projectNotFoundTitle: string;
   projectNotFoundDescription: string;
+  projectErrorTitle: string;
+  projectErrorDescription: string;
   projectStatusProduction: string;
   projectStatusOpenSource: string;
   projectStatusInProgress: string;
@@ -95,12 +104,18 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     postsHeading: 'Notes et découvertes',
     postsSubtitle:
       'Expérimentations pratiques, architecture et flux de travail en développement logiciel assisté par l’IA.',
+    postsLoading: 'Chargement des articles...',
     postsEmptyTitle: 'Aucun article publié pour le moment',
     postsEmptyDescription: 'De nouvelles notes sur le développement avec l’IA arrivent bientôt.',
+    postsErrorTitle: 'Impossible de charger les articles',
+    postsErrorDescription: 'Une erreur est survenue. Veuillez réessayer plus tard.',
     postsReadMore: 'Lire l’article',
     postBackToList: 'Retour aux articles',
+    postLoading: 'Chargement de l’article...',
     postNotFoundTitle: 'Article introuvable',
     postNotFoundDescription: 'Cet article n’existe pas ou a été déplacé.',
+    postErrorTitle: 'Impossible de charger l’article',
+    postErrorDescription: 'Une erreur est survenue. Veuillez réessayer plus tard.',
     postFallbackNotice: 'Affiché dans la langue disponible par défaut.',
     projectsEyebrow: 'Projets',
     projectsHeading: 'Systèmes, outils et expérimentations',
@@ -116,8 +131,11 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     projectGitHub: 'GitHub',
     projectViewGitHub: 'Voir sur GitHub',
     projectLiveDemo: 'Démo',
+    projectLoading: 'Chargement du projet...',
     projectNotFoundTitle: 'Projet introuvable',
     projectNotFoundDescription: 'Ce projet n’existe pas ou n’est pas encore publié.',
+    projectErrorTitle: 'Impossible de charger le projet',
+    projectErrorDescription: 'Une erreur est survenue. Veuillez réessayer plus tard.',
     projectStatusProduction: 'Production',
     projectStatusOpenSource: 'Open Source',
     projectStatusInProgress: 'En cours',
@@ -176,12 +194,18 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     postsHeading: 'Notas e descobertas',
     postsSubtitle:
       'Experimentos práticos, arquitetura e fluxos de trabalho em desenvolvimento de software assistido por IA.',
+    postsLoading: 'Carregando posts...',
     postsEmptyTitle: 'Nenhum post publicado ainda',
     postsEmptyDescription: 'Novas notas sobre desenvolvimento com IA serão publicadas em breve.',
+    postsErrorTitle: 'Não foi possível carregar os posts',
+    postsErrorDescription: 'Ocorreu um erro ao buscar os posts. Tente novamente em instantes.',
     postsReadMore: 'Ler post',
     postBackToList: 'Voltar para posts',
+    postLoading: 'Carregando post...',
     postNotFoundTitle: 'Post não encontrado',
     postNotFoundDescription: 'Este post não existe ou foi removido.',
+    postErrorTitle: 'Não foi possível carregar o post',
+    postErrorDescription: 'Ocorreu um erro ao buscar o post. Tente novamente em instantes.',
     postFallbackNotice: 'Exibido no idioma padrão disponível.',
     projectsEyebrow: 'Projetos',
     projectsHeading: 'Sistemas, ferramentas e experimentos',
@@ -197,8 +221,11 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     projectGitHub: 'GitHub',
     projectViewGitHub: 'Ver código no GitHub',
     projectLiveDemo: 'Live Demo',
+    projectLoading: 'Carregando projeto...',
     projectNotFoundTitle: 'Projeto não encontrado',
     projectNotFoundDescription: 'Este projeto não existe ou ainda não foi publicado.',
+    projectErrorTitle: 'Não foi possível carregar o projeto',
+    projectErrorDescription: 'Ocorreu um erro ao buscar o projeto. Tente novamente em instantes.',
     projectStatusProduction: 'Production',
     projectStatusOpenSource: 'Open Source',
     projectStatusInProgress: 'Em andamento',
@@ -257,12 +284,18 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     postsHeading: 'Notes & Discoveries',
     postsSubtitle:
       'Practical experiments, software architecture, and workflows in AI-assisted software engineering.',
+    postsLoading: 'Loading posts...',
     postsEmptyTitle: 'No posts published yet',
     postsEmptyDescription: 'New notes on AI-assisted development will be published soon.',
+    postsErrorTitle: 'Could not load posts',
+    postsErrorDescription: 'An error occurred while loading posts. Please try again later.',
     postsReadMore: 'Read post',
     postBackToList: 'Back to posts',
+    postLoading: 'Loading post...',
     postNotFoundTitle: 'Post not found',
     postNotFoundDescription: 'This post does not exist or may have been moved.',
+    postErrorTitle: 'Could not load post',
+    postErrorDescription: 'An error occurred while loading this post. Please try again later.',
     postFallbackNotice: 'Displayed in the default available language.',
     projectsEyebrow: 'Projects',
     projectsHeading: 'Systems, tools & experiments',
@@ -278,8 +311,11 @@ export const UI_TRANSLATIONS: Record<SupportedLocale, UiTranslations> = {
     projectGitHub: 'GitHub',
     projectViewGitHub: 'View on GitHub',
     projectLiveDemo: 'Live Demo',
+    projectLoading: 'Loading project...',
     projectNotFoundTitle: 'Project not found',
     projectNotFoundDescription: 'This project does not exist or is not published yet.',
+    projectErrorTitle: 'Could not load project',
+    projectErrorDescription: 'An error occurred while loading this project. Please try again later.',
     projectStatusProduction: 'Production',
     projectStatusOpenSource: 'Open Source',
     projectStatusInProgress: 'In Progress',

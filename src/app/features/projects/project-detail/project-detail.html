@@ -1,7 +1,16 @@
 <section class="project-detail-page">
   <a class="back-link" routerLink="/projects">← {{ i18n.t().projectBackToList }}</a>
 
-  @if (isLoaded()) {
+  @if (loadStatus() === 'loading') {
+    <div class="empty-state" role="status" aria-live="polite" data-testid="project-loading">
+      <p class="muted">{{ i18n.t().projectLoading }}</p>
+    </div>
+  } @else if (loadStatus() === 'error') {
+    <div class="empty-state" role="alert" data-testid="project-error">
+      <h1>{{ i18n.t().projectErrorTitle }}</h1>
+      <p class="muted">{{ i18n.t().projectErrorDescription }}</p>
+    </div>
+  } @else {
     @if (project(); as item) {
       <article class="project-article">
         <header class="project-hero">

@@ -31,7 +31,7 @@ describe('AdminDashboardComponent (AC-07)', () => {
     const listPosts = vi.fn().mockResolvedValue(samplePosts);
     const deletePost = vi.fn().mockResolvedValue(undefined);
     const updateProfile = vi.fn().mockResolvedValue(EMPTY_PROFILE_CONFIG);
-    const refresh = vi.fn().mockResolvedValue(undefined);
+    const refresh = vi.fn().mockResolvedValue(true);
 
     await TestBed.configureTestingModule({
       imports: [AdminDashboardComponent],
@@ -160,6 +160,8 @@ describe('AdminDashboardComponent (AC-07)', () => {
       )
       .mockRejectedValueOnce(new HttpErrorResponse({ status: 401, error: { error: 'Unauthorized' } }));
 
+    const clearSession = vi.fn();
+
     await TestBed.configureTestingModule({
       imports: [AdminDashboardComponent],
       providers: [
@@ -180,11 +182,11 @@ describe('AdminDashboardComponent (AC-07)', () => {
         },
         {
           provide: AuthService,
-          useValue: { logout: vi.fn().mockResolvedValue(undefined) },
+          useValue: { logout: vi.fn().mockResolvedValue(undefined), clearSession },
         },
         {
           provide: RuntimeConfigService,
-          useValue: { config: signal(EMPTY_PROFILE_CONFIG), refresh: vi.fn().mockResolvedValue(undefined) },
+          useValue: { config: signal(EMPTY_PROFILE_CONFIG), refresh: vi.fn().mockResolvedValue(true) },
         },
       ],
     }).compileComponents();
@@ -226,8 +228,9 @@ describe('AdminDashboardComponent (AC-07)', () => {
     const err400 = fixture.nativeElement.querySelector('[data-testid="admin-error"]')?.textContent ?? '';
     expect(err400).toContain('Slug must contain only lowercase letters');
 
-    // 3. 401 Unauthorized -> redirects to /admin/login
+    // 3. 401 Unauthorized -> clears session and redirects to /admin/login
     await fillAndSubmitPost();
+    expect(clearSession).toHaveBeenCalledTimes(1);
     expect(navSpy).toHaveBeenCalledWith('/admin/login');
   });
 
@@ -238,7 +241,7 @@ describe('AdminDashboardComponent (AC-07)', () => {
       bio: { 'fr-CA': 'Bio FR' },
       socialLinks: { github: 'https://github.com/example' },
     });
-    const refresh = vi.fn().mockResolvedValue(undefined);
+    const refresh = vi.fn().mockResolvedValue(true);
 
     await TestBed.configureTestingModule({
       imports: [AdminDashboardComponent],
@@ -541,5 +544,110 @@ describe('AdminDashboardComponent (AC-07)', () => {
     confirmDelBtn.click();
     await fixture.whenStable();
     expect(deleteProject).toHaveBeenCalledWith(10);
+  });
+
+  it('AC-03: navigates to /admin/login even if logout fails, and handles partial-failure on savePost and saveProfile', async () => {
+    const createdPost: AdminPostRecord = {
+      id: 99,
+      slug: 'new-post',
+      status: 'draft',
+      publishedAt: '2026-12-26',
+      tags: [],
+      translations: { en: { title: 'New', summary: 'S', content: 'Body' } },
+      createdAt: '2026-12-26T00:00:00Z',
+      updatedAt: '2026-12-26T00:00:00Z',
+    };
+    const listPosts = vi
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new HttpErrorResponse({ status: 503, error: { error: 'Unavailable' } }));
+    const createPost = vi.fn().mockResolvedValue(createdPost);
+    const updateProfile = vi.fn().mockResolvedValue(EMPTY_PROFILE_CONFIG);
+    const refresh = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    const logout = vi.fn().mockRejectedValue(new Error('Network error'));
+    const clearSession = vi.fn();
+
+    await TestBed.configureTestingModule({
+      imports: [AdminDashboardComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AdminApiService,
+          useValue: {
+            listPosts,
+            createPost,
+            updatePost: vi.fn(),
+            deletePost: vi.fn(),
+            listProjects: vi.fn().mockResolvedValue([]),
+            createProject: vi.fn(),
+            updateProject: vi.fn(),
+            deleteProject: vi.fn(),
+            updateProfile,
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: { logout, clearSession },
+        },
+        {
+          provide: RuntimeConfigService,
+          useValue: { config: signal(EMPTY_PROFILE_CONFIG), refresh },
+        },
+      ],
+    }).compileComponents();
+
+    const router = TestBed.inject(Router);
+    const navSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(AdminDashboardComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // 1. savePost succeeds (201) while listPosts reload fails (503) -> updates local posts list and shows error
+    const slugInput = fixture.nativeElement.querySelector('input[name="slug"]') as HTMLInputElement;
+    const titleInput = fixture.nativeElement.querySelector('input[name="postTitle"]') as HTMLInputElement;
+    const contentInput = fixture.nativeElement.querySelector('textarea[name="postContent"]') as HTMLTextAreaElement;
+    const form = fixture.nativeElement.querySelector('form.admin-form') as HTMLFormElement;
+
+    slugInput.value = 'new-post';
+    slugInput.dispatchEvent(new Event('input'));
+    titleInput.value = 'New';
+    titleInput.dispatchEvent(new Event('input'));
+    contentInput.value = 'Body';
+    contentInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(createPost).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.querySelector('[data-testid="admin-feedback"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="admin-error"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="admin-posts-list"]')?.textContent).toContain('new-post');
+
+    // 2. saveProfile succeeds while refresh returns false -> shows error instead of adminSaved
+    const profileTab = fixture.nativeElement.querySelector('[data-testid="tab-profile"]') as HTMLButtonElement;
+    profileTab.click();
+    fixture.detectChanges();
+
+    const profileForm = fixture.nativeElement.querySelector('app-admin-profile-form form') as HTMLFormElement;
+    profileForm.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(updateProfile).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.querySelector('[data-testid="admin-feedback"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="admin-error"]')).toBeTruthy();
+
+    // 3. logout fails -> clears local session and still redirects to /admin/login
+    const logoutBtn = fixture.nativeElement.querySelector('.admin-header button.btn-secondary') as HTMLButtonElement;
+    logoutBtn.click();
+    await fixture.whenStable();
+
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(clearSession).toHaveBeenCalledTimes(1);
+    expect(navSpy).toHaveBeenCalledWith('/admin/login');
   });
 });
