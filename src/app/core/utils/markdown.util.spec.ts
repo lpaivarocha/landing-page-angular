@@ -53,7 +53,7 @@ describe('renderMarkdownToSafeHtml (AC-06)', () => {
     expect(html).toContain('Click me');
   });
 
-  it('renders standalone HTTPS markdown images inside <figure> with lazy loading and optional <figcaption>', () => {
+  it('renders standalone HTTPS markdown images inside <figure> without Angular-stripped attributes and with optional <figcaption>', () => {
     const md = [
       '![Architecture Diagram](https://example.com/arch.svg)',
       '',
@@ -63,11 +63,13 @@ describe('renderMarkdownToSafeHtml (AC-06)', () => {
     const html = renderMarkdownToSafeHtml(md);
 
     expect(html).toContain(
-      '<figure class="md-figure"><img src="https://example.com/arch.svg" alt="Architecture Diagram" loading="lazy" decoding="async"><figcaption>Architecture Diagram</figcaption></figure>',
+      '<figure class="md-figure"><img src="https://example.com/arch.svg" alt="Architecture Diagram"><figcaption>Architecture Diagram</figcaption></figure>',
     );
     expect(html).toContain(
-      '<figure class="md-figure"><img src="https://example.com/cover.png" alt="" loading="lazy" decoding="async"></figure>',
+      '<figure class="md-figure"><img src="https://example.com/cover.png" alt=""></figure>',
     );
+    expect(html).not.toContain('loading=');
+    expect(html).not.toContain('decoding=');
   });
 
   it('blocks non-HTTPS image URLs and escapes XSS payloads in image alt text', () => {
@@ -91,5 +93,57 @@ describe('renderMarkdownToSafeHtml (AC-06)', () => {
       'alt="&lt;script&gt;x&lt;/script&gt;&quot; onerror=&quot;alert(1)"',
     );
     expect(html).toContain('src="https://example.com/safe.png"');
+  });
+
+  it('handles fenced code blocks with non-alphanumeric or metadata info strings without hanging', () => {
+    const md = [
+      '```c++',
+      'int main() { return 0; }',
+      '```',
+      '',
+      '```c#',
+      'Console.WriteLine("hi");',
+      '```',
+      '',
+      '```ts title="demo.ts"',
+      'export const ok = true;',
+      '```',
+    ].join('\n');
+
+    const html = renderMarkdownToSafeHtml(md);
+
+    expect(html).toContain('<pre><code>int main() { return 0; }</code></pre>');
+    expect(html).toContain('<pre><code>Console.WriteLine(&quot;hi&quot;);</code></pre>');
+    expect(html).toContain('<pre><code class="language-ts">export const ok = true;</code></pre>');
+  });
+
+  it('renders ordered lists, h1/h3 headings, CRLF line endings, relative/http links, and blocks token/protocol-relative injection', () => {
+    const md = [
+      '# Title',
+      '### Subtitle',
+      '',
+      '1. Step one',
+      '2. Step two',
+      '',
+      '[About](/about?tab=1#bio) [HTTP](http://example.com/page) [ProtoRel](//evil.com) [BadToken](/`code`)',
+      '',
+      'Null\u0000TOK0\u0000 and `realCode`',
+    ].join('\r\n');
+
+    const html = renderMarkdownToSafeHtml(md);
+
+    expect(html).toContain('<h1>Title</h1>');
+    expect(html).toContain('<h3>Subtitle</h3>');
+    expect(html).toContain('<ol><li>Step one</li><li>Step two</li></ol>');
+    expect(html).toContain('<a href="/about?tab=1#bio">About</a>');
+    expect(html).not.toContain('href="/about?tab=1#bio" target="_blank"');
+    expect(html).toContain(
+      '<a href="http://example.com/page" target="_blank" rel="noopener noreferrer">HTTP</a>',
+    );
+    expect(html).not.toContain('//evil.com');
+    expect(html).not.toContain('href="/<code>');
+    expect(html).toContain('BadToken');
+    expect(html).toContain('NullTOK0 and <code>realCode</code>');
+    expect(renderMarkdownToSafeHtml('')).toBe('');
   });
 });
