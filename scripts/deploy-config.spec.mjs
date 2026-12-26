@@ -37,7 +37,6 @@ describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
       '.githooks/**',
       '.gitignore',
       '.gitattributes',
-      '.env.example',
       'deploy/.env.example',
       'deploy/vps-bootstrap.sh',
       'proxy.conf.json',
@@ -49,6 +48,11 @@ describe('AC-01 / AC-08: GitHub Actions CI & VPS Deploy workflow', () => {
         `push.paths-ignore must include '${ignoredPath}'`,
       );
     }
+    assert.doesNotMatch(
+      pushBlock,
+      /^\s*-\s*['"]?\.env\.example['"]?\s*$/m,
+      'push.paths-ignore must not keep removed root .env.example',
+    );
 
     const prBlock = extractYamlBlock(workflow, /^\s{2}pull_request:\s*$/m);
     assert.doesNotMatch(
@@ -228,6 +232,7 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
     assert.match(dockerfile, /EXPOSE\s+8080/);
     assert.doesNotMatch(dockerfile, /\bjq\b/, 'Frontend Dockerfile must not install jq');
     assert.doesNotMatch(dockerfile, /entrypoint\.sh/, 'Frontend Dockerfile must not use legacy entrypoint.sh');
+    assert.doesNotMatch(dockerfile, /config\.json/, 'Frontend Dockerfile must not reference legacy config.json');
     assert.equal(
       existsSync(resolve(ROOT, 'docker/entrypoint.sh')),
       false,
@@ -240,6 +245,7 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
 
   it('AC-04: removes legacy v1 static config/content artifacts and orphan scripts', () => {
     const removedPaths = [
+      '.env.example',
       'scripts/generate-config.mjs',
       'scripts/generate-config.spec.mjs',
       'public/config.example.json',

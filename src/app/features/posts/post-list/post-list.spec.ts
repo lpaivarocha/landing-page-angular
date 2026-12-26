@@ -17,7 +17,7 @@ describe('PostListComponent (AC-01)', () => {
         publishedAt: '2026-01-10',
         tags: ['ai'],
         translations: {
-          'fr-CA': { title: 'Ancien article', summary: 'S1', paragraphs: ['P1'] },
+          'fr-CA': { title: 'Ancien article', summary: 'S1', content: 'P1' },
         },
       },
       {
@@ -25,7 +25,7 @@ describe('PostListComponent (AC-01)', () => {
         publishedAt: '2026-12-10',
         tags: ['sdd'],
         translations: {
-          'fr-CA': { title: 'Nouvel article', summary: 'S2', paragraphs: ['P2'] },
+          'fr-CA': { title: 'Nouvel article', summary: 'S2', content: 'P2' },
         },
       },
     ];

@@ -5,8 +5,7 @@ export type PostStatus = 'draft' | 'published';
 export interface LocalizedPostContent {
   title: string;
   summary: string;
-  content?: string;
-  paragraphs?: string[];
+  content: string;
 }
 
 export interface PostRecord {
@@ -34,18 +33,7 @@ export interface ResolvedPost {
   title: string;
   summary: string;
   content: string;
-  paragraphs: string[];
   resolvedLocale: SupportedLocale;
-}
-
-function extractMarkdownContent(content: LocalizedPostContent): string {
-  if (typeof content.content === 'string' && content.content.trim()) {
-    return content.content;
-  }
-  if (Array.isArray(content.paragraphs) && content.paragraphs.length > 0) {
-    return content.paragraphs.join('\n\n');
-  }
-  return '';
 }
 
 export function resolvePostForLocale(
@@ -65,12 +53,7 @@ export function resolvePostForLocale(
   for (const locale of candidates) {
     const content = record.translations[locale];
     if (content && content.title?.trim()) {
-      const markdown = extractMarkdownContent(content);
-      const paragraphs = Array.isArray(content.paragraphs)
-        ? content.paragraphs
-        : markdown
-          ? markdown.split(/\n{2,}/)
-          : [];
+      const markdown = typeof content.content === 'string' ? content.content.trim() : '';
 
       return {
         slug: record.slug,
@@ -79,7 +62,6 @@ export function resolvePostForLocale(
         title: content.title,
         summary: content.summary ?? '',
         content: markdown,
-        paragraphs,
         resolvedLocale: locale,
       };
     }
