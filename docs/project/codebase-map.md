@@ -2,7 +2,7 @@
 
 > **Regra de Economia de Tokens:** mantenha este arquivo abaixo de **150 linhas**. Atualize apenas quando a estrutura principal, entrypoints ou comandos mudarem.
 
-- **Last Updated:** `2026-12-22`
+- **Last Updated:** `2026-12-27`
 - **Stack:** Angular 22 (Standalone + Signals) + Node.js 22 / TypeScript / Fastify / `node:sqlite` + Vitest 5 + Docker + Caddy (VPS)
 
 ## Directory Layout
@@ -11,9 +11,9 @@ landing-page-angular/
 ├── .github/workflows/          # CI: valida prefixo de branch de PR + CI/CD deploy na VPS (app + api)
 ├── .githooks/                  # Hooks locais bloqueando commit/push direto na main
 ├── api/                        # Backend CMS: Fastify + Zod + node:sqlite + auth HttpOnly + Dockerfile
-│   ├── src/                    # config.ts, app.ts, server.ts, auth/, db/, routes/, schemas/, scripts/
-│   └── test/                   # auth.test.ts, posts.test.ts, projects.test.ts, profile.test.ts, seo.test.ts, database.test.ts, totp.test.ts + helpers.ts
-├── deploy/                     # Stack VPS: docker-compose.yml (app+api+caddy), Caddyfile, .env.example, vps-bootstrap.sh
+│   ├── src/                    # config.ts, app.ts, server.ts, auth/, db/, routes/, schemas/, seo/, scripts/
+│   └── test/                   # auth, posts, projects, profile, seo, seo-utils, database, totp + helpers.ts
+├── deploy/                     # Stack VPS: docker-compose.yml, Caddyfile, .env.example, vps-bootstrap.sh, backup-sqlite.sh
 ├── docker/                     # nginx.conf (container frontend unprivileged na porta 8080)
 ├── docs/
 │   ├── project/                # overview.md, architecture.md, codebase-map.md
@@ -41,7 +41,7 @@ landing-page-angular/
 ## Core Modules
 | Module / Path | Responsibility | Key Files |
 | :--- | :--- | :--- |
-| `api/src/` | API CMS + SEO (posts/projetos Markdown, perfil, robots/sitemap/OG meta, auth `scrypt` async + `jti` + Origin + rate limit + 2FA TOTP) | `app.ts`, `db/database.ts`, `db/projects.repository.ts`, `auth/session.ts`, `auth/totp.ts`, `routes/seo.routes.ts` |
+| `api/src/` | API CMS + SEO modular (posts/projetos Markdown com paginação, perfil, `seo/origin.util` + `seo/meta-builder`, auth `scrypt` async + `jti` + Origin + rate limit + 2FA TOTP) | `app.ts`, `db/database.ts`, `db/projects.repository.ts`, `auth/session.ts`, `auth/totp.ts`, `seo/meta-builder.ts` |
 | `src/app/core/services/` | i18n (`PT`/`FR`/`EN`, fallback `en`), tema (`system`/`dark`/`light`), perfil (`/api/profile`), auth (`/api/auth/*`) e admin API | `i18n.service.ts`, `theme.service.ts`, `runtime-config.service.ts`, `auth.service.ts`, `admin-api.service.ts` |
 | `src/app/core/adapters/` | `ApiContentProvider` (`/api/posts`) e `ApiProjectProvider` (`/api/projects`) | `api-content.provider.ts`, `api-project.provider.ts` |
 | `src/app/core/utils/` | Renderizador puro de Markdown seguro contra XSS (incl. imagens HTTPS `<figure>`) | `markdown.util.ts` |
