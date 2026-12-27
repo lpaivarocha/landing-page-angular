@@ -106,6 +106,15 @@ usermod -aG docker "${DEPLOY_USER}"
 
 echo "==> Preparing deployment directory '${DEPLOY_DIR}'..."
 install -d -m 0750 -o "${DEPLOY_USER}" -g "${DEPLOY_USER}" "${DEPLOY_DIR}"
+install -d -m 0750 -o "${DEPLOY_USER}" -g "${DEPLOY_USER}" "${DEPLOY_DIR}/backups"
+
+echo "==> Configuring daily SQLite backup cron (/etc/cron.d/landing-page-backup)..."
+cat <<EOF >/etc/cron.d/landing-page-backup
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+15 3 * * * ${DEPLOY_USER} [ -x ${DEPLOY_DIR}/backup-sqlite.sh ] && DEPLOY_DIR=${DEPLOY_DIR} ${DEPLOY_DIR}/backup-sqlite.sh >> ${DEPLOY_DIR}/backups/backup.log 2>&1
+EOF
+chmod 0644 /etc/cron.d/landing-page-backup
 
 echo "==> Preparing SSH directory for '${DEPLOY_USER}'..."
 DEPLOY_HOME="$(getent passwd "${DEPLOY_USER}" | cut -d: -f6)"

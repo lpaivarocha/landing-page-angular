@@ -244,4 +244,36 @@ describe('API SEO Routes (robots.txt, sitemap.xml, social meta preview) (AC-02, 
     });
     assert.match(trickyHostRes.body, /Sitemap: https:\/\/localhost\.evil\.com\/sitemap\.xml/);
   });
+
+  it('pins canonical/sitemap origin to config.publicOrigin even when an arbitrary Host header is sent', async () => {
+    const pinnedApp = await buildApp(createTestConfig({ publicOrigin: 'https://pinned.example.com' }));
+    try {
+      const robots = await pinnedApp.inject({
+        method: 'GET',
+        url: '/api/seo/robots.txt',
+        headers: { host: 'attacker.example.org' },
+      });
+      assert.equal(robots.statusCode, 200);
+      assert.match(robots.body, /Sitemap: https:\/\/pinned\.example\.com\/sitemap\.xml/);
+
+      const meta = await pinnedApp.inject({
+        method: 'GET',
+        url: '/api/seo/meta?path=/',
+        headers: { host: 'attacker.example.org' },
+      });
+      assert.equal(meta.statusCode, 200);
+      assert.match(meta.body, /rel="canonical" href="https:\/\/pinned\.example\.com\/"/);
+
+      const sitemap = await pinnedApp.inject({
+        method: 'GET',
+        url: '/api/seo/sitemap.xml',
+        headers: { host: 'attacker.example.org' },
+      });
+      assert.equal(sitemap.statusCode, 200);
+      assert.match(sitemap.body, /<loc>https:\/\/pinned\.example\.com\/<\/loc>/);
+      assert.doesNotMatch(sitemap.body, /attacker\.example\.org/);
+    } finally {
+      await pinnedApp.close();
+    }
+  });
 });

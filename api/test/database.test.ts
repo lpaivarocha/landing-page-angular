@@ -10,7 +10,7 @@ import { loadConfig } from '../src/config.js';
 import { hashPassword } from '../src/auth/password.js';
 import { generateTotpSecret } from '../src/auth/totp.js';
 import { openDatabase } from '../src/db/database.js';
-import { TEST_SESSION_SECRET, createTestConfig } from './helpers.js';
+import { TEST_SESSION_SECRET, createTestConfig, loginAsAdmin } from './helpers.js';
 
 describe('API Health, Config & Database Migrations Tests', () => {
   let app: FastifyInstance;
@@ -94,13 +94,63 @@ describe('API Health, Config & Database Migrations Tests', () => {
       /ADMIN_TOTP_SECRET/,
     );
 
+    const withDomain = loadConfig({
+      ADMIN_USERNAME: 'admin',
+      ADMIN_PASSWORD_HASH: generatedHash,
+      SESSION_SECRET: TEST_SESSION_SECRET,
+      APP_DOMAIN: 'example.com',
+    });
+    assert.equal(withDomain.publicOrigin, 'https://example.com');
+
+    const withSiteUrl = loadConfig({
+      ADMIN_USERNAME: 'admin',
+      ADMIN_PASSWORD_HASH: generatedHash,
+      SESSION_SECRET: TEST_SESSION_SECRET,
+      PUBLIC_SITE_URL: 'https://blog.example.com/',
+    });
+    assert.equal(withSiteUrl.publicOrigin, 'https://blog.example.com');
+
+    assert.throws(
+      () =>
+        loadConfig({
+          ADMIN_USERNAME: 'admin',
+          ADMIN_PASSWORD_HASH: generatedHash,
+          SESSION_SECRET: TEST_SESSION_SECRET,
+          PUBLIC_SITE_URL: 'javascript:alert(1)',
+        }),
+      /PUBLIC_SITE_URL/,
+    );
+
     const tempDir = mkdtempSync(join(tmpdir(), 'cms-api-test-'));
     const dbFile = join(tempDir, 'cms.sqlite');
     try {
       const diskApp = await buildApp(createTestConfig({ dbPath: dbFile }));
-      const health = await diskApp.inject({ method: 'GET', url: '/api/health' });
-      assert.equal(health.statusCode, 200);
+      const cookie = await loginAsAdmin(diskApp);
+      const created = await diskApp.inject({
+        method: 'POST',
+        url: '/api/admin/posts',
+        headers: { cookie },
+        payload: {
+          slug: 'persisted-post',
+          status: 'published',
+          publishedAt: '2026-12-27',
+          tags: ['sqlite'],
+          translations: {
+            en: { title: 'Persisted Title', summary: 'Summary', content: 'Body' },
+          },
+        },
+      });
+      assert.equal(created.statusCode, 201);
       await diskApp.close();
+
+      const reopenedApp = await buildApp(createTestConfig({ dbPath: dbFile }));
+      const fetched = await reopenedApp.inject({
+        method: 'GET',
+        url: '/api/posts/persisted-post',
+      });
+      assert.equal(fetched.statusCode, 200);
+      assert.equal(fetched.json().translations.en.title, 'Persisted Title');
+      await reopenedApp.close();
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }
