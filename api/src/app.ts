@@ -14,9 +14,20 @@ import { registerAdminRoutes } from './routes/admin.routes.js';
 
 export async function buildApp(config: ApiConfig): Promise<FastifyInstance> {
   const app = Fastify({
-    logger: config.isProduction,
+    logger: config.isProduction
+      ? {
+          redact: [
+            'req.headers.cookie',
+            'req.headers.authorization',
+            'res.headers["set-cookie"]',
+          ],
+        }
+      : false,
     trustProxy: 'loopback, linklocal, uniquelocal',
     bodyLimit: 512 * 1024,
+    connectionTimeout: 10_000,
+    requestTimeout: 30_000,
+    keepAliveTimeout: 5_000,
   });
 
   const db = openDatabase(config.dbPath);
@@ -33,7 +44,7 @@ export async function buildApp(config: ApiConfig): Promise<FastifyInstance> {
   });
 
   registerPublicRoutes(app, { db, config, postsRepo, projectsRepo, profileRepo });
-  registerSeoRoutes(app, { postsRepo, projectsRepo, profileRepo });
+  registerSeoRoutes(app, { config, postsRepo, projectsRepo, profileRepo });
   registerAuthRoutes(app, { config, revokedSessionsRepo });
   registerAdminRoutes(app, { config, postsRepo, projectsRepo, profileRepo, revokedSessionsRepo });
 

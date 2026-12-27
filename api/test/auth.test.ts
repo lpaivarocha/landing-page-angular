@@ -603,4 +603,93 @@ describe('API Auth & Security Tests', () => {
       await isolatedApp.close();
     }
   });
+
+  it('enforces strict scheme + missing-Origin rules in production and exempts /api/health from global rate limit', async () => {
+    const prodApp = await buildApp(
+      createTestConfig({
+        isProduction: true,
+        publicOrigin: 'https://example.com',
+        rateLimitMax: 20,
+        globalRateLimitMax: 2,
+        globalRateLimitWindowMs: 60000,
+      }),
+    );
+
+    try {
+      // /api/health must be exempt from global rate limit
+      for (let i = 0; i < 4; i++) {
+        const h = await prodApp.inject({ method: 'GET', url: '/api/health' });
+        assert.equal(h.statusCode, 200);
+      }
+
+      // 1. http:// Origin on production https endpoint -> 403
+      const httpOrigin = await prodApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: { host: 'example.com', origin: 'http://example.com' },
+        payload: { username: 'wrong', password: 'wrong' },
+      });
+      assert.equal(httpOrigin.statusCode, 403);
+
+      // 2. Missing Origin + no Sec-Fetch-Site/Referer in production -> 403
+      const missingOrigin = await prodApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: { host: 'example.com' },
+        payload: { username: 'wrong', password: 'wrong' },
+      });
+      assert.equal(missingOrigin.statusCode, 403);
+
+      // 3. Missing Origin with Sec-Fetch-Site: same-origin -> passes origin check (reaches 401 auth)
+      const secFetchSame = await prodApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: { host: 'example.com', 'sec-fetch-site': 'same-origin' },
+        payload: { username: 'wrong', password: 'wrong' },
+      });
+      assert.equal(secFetchSame.statusCode, 401);
+
+      // 4. Missing Origin with same-origin Referer -> passes origin check (reaches 401 auth)
+      const validReferer = await prodApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: { host: 'example.com', referer: 'https://example.com/admin/login' },
+        payload: { username: 'wrong', password: 'wrong' },
+      });
+      assert.equal(validReferer.statusCode, 401);
+
+      // 5. Matching https:// Origin -> passes origin check (reaches 401 auth)
+      const httpsOrigin = await prodApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: { host: 'example.com', origin: 'https://example.com' },
+        payload: { username: 'wrong', password: 'wrong' },
+      });
+      assert.equal(httpsOrigin.statusCode, 401);
+
+      // 6. Spoofed Host + matching spoofed Origin must still be rejected when publicOrigin is pinned
+      const spoofedPinned = await prodApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: { host: 'evil.example.org', origin: 'https://evil.example.org' },
+        payload: { username: 'wrong', password: 'wrong' },
+      });
+      assert.equal(spoofedPinned.statusCode, 403);
+
+      // 7. Explicit Sec-Fetch-Site: cross-site fails closed even if Referer is present
+      const crossSiteSecFetch = await prodApp.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: {
+          host: 'example.com',
+          'sec-fetch-site': 'cross-site',
+          referer: 'https://example.com/admin/login',
+        },
+        payload: { username: 'wrong', password: 'wrong' },
+      });
+      assert.equal(crossSiteSecFetch.statusCode, 403);
+    } finally {
+      await prodApp.close();
+    }
+  });
 });

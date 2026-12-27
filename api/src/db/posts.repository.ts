@@ -58,7 +58,17 @@ function isUniqueConstraintError(err: unknown): boolean {
 export class PostsRepository {
   constructor(private readonly db: DatabaseSync) {}
 
-  listPublished(): PostDto[] {
+  listPublished(pagination?: { limit?: number; offset?: number }): PostDto[] {
+    if (pagination?.limit !== undefined) {
+      const stmt = this.db.prepare(
+        `SELECT id, slug, status, published_at, tags_json, translations_json, created_at, updated_at
+         FROM posts
+         WHERE status = 'published'
+         ORDER BY published_at DESC, id DESC
+         LIMIT ? OFFSET ?`,
+      );
+      return (stmt.all(pagination.limit, pagination.offset ?? 0) as unknown as PostRow[]).map(mapRow);
+    }
     const stmt = this.db.prepare(
       `SELECT id, slug, status, published_at, tags_json, translations_json, created_at, updated_at
        FROM posts
@@ -66,6 +76,22 @@ export class PostsRepository {
        ORDER BY published_at DESC, id DESC`,
     );
     return (stmt.all() as unknown as PostRow[]).map(mapRow);
+  }
+
+  listPublishedSitemapEntries(): Array<{ slug: string; publishedAt: string; updatedAt: string }> {
+    const stmt = this.db.prepare(
+      `SELECT slug, published_at, updated_at
+       FROM posts
+       WHERE status = 'published'
+       ORDER BY published_at DESC, id DESC`,
+    );
+    return (
+      stmt.all() as unknown as Array<{ slug: string; published_at: string; updated_at: string }>
+    ).map((row) => ({
+      slug: row.slug,
+      publishedAt: row.published_at,
+      updatedAt: row.updated_at,
+    }));
   }
 
   getPublishedBySlug(slug: string): PostDto | null {

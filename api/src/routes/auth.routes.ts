@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ApiConfig } from '../config.js';
 import { loginSchema, verifyTwoFactorSchema } from '../schemas/cms.schemas.js';
 import { timingSafeStringEqual, verifyPassword } from '../auth/password.js';
-import { requireSameOrigin } from '../auth/origin.js';
+import { createRequireSameOrigin } from '../auth/origin.js';
 import { verifyTotpCode } from '../auth/totp.js';
 import type { RevokedSessionsRepository } from '../db/revoked-sessions.repository.js';
 import {
@@ -23,6 +23,7 @@ export function registerAuthRoutes(
   },
 ): void {
   const { config, revokedSessionsRepo } = deps;
+  const requireSameOrigin = createRequireSameOrigin(config);
 
   app.register(async function authScope(scoped) {
     scoped.addHook('onSend', async (_request, reply, payload) => {

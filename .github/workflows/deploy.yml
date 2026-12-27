@@ -30,6 +30,7 @@ jobs:
   verify:
     name: Verify (Tests & Build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -66,6 +67,7 @@ jobs:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
@@ -125,6 +127,7 @@ jobs:
     needs: build-and-push
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     concurrency:
       group: deploy-production
@@ -172,6 +175,11 @@ jobs:
 
           if ! [[ "${APP_DOMAIN}" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$ ]]; then
             echo "::error::APP_DOMAIN must be a valid bare hostname (without protocol or path)."
+            exit 1
+          fi
+
+          if [[ -n "${UMAMI_SCRIPT_URL:-}" && ! "${UMAMI_SCRIPT_URL}" =~ ^https://[^[:space:]\'\"]+$ ]]; then
+            echo "::error::UMAMI_SCRIPT_URL must use https:// protocol without whitespace or quotes."
             exit 1
           fi
 
@@ -245,11 +253,12 @@ jobs:
           scp "${SCP_OPTS[@]}" \
             deploy/docker-compose.yml \
             deploy/Caddyfile \
+            deploy/backup-sqlite.sh \
             .deploy.env \
             .deploy.api.env \
             "${VPS_USER}@${VPS_HOST}:/opt/landing-page/"
           ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" \
-            "mv /opt/landing-page/.deploy.env /opt/landing-page/.env && mv /opt/landing-page/.deploy.api.env /opt/landing-page/.api.env && chmod 600 /opt/landing-page/.env /opt/landing-page/.api.env"
+            "mv /opt/landing-page/.deploy.env /opt/landing-page/.env && mv /opt/landing-page/.deploy.api.env /opt/landing-page/.api.env && chmod 600 /opt/landing-page/.env /opt/landing-page/.api.env && chmod 750 /opt/landing-page/backup-sqlite.sh"
 
       - name: Pull images, restart containers, and verify internal health
         env:
@@ -257,6 +266,10 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          if ! [[ "${GHCR_ACTOR}" =~ ^[A-Za-z0-9-]+$ ]]; then
+            echo "::error::Invalid GHCR_ACTOR format."
+            exit 1
+          fi
           SSH_OPTS=(-i "${HOME}/.ssh/id_deploy" -p "${VPS_PORT}" -o StrictHostKeyChecking=yes -o BatchMode=yes)
           printf '%s' "${GHCR_TOKEN}" | ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" \
             "docker login ghcr.io -u '${GHCR_ACTOR}' --password-stdin >/dev/null"
@@ -268,9 +281,8 @@ jobs:
           on_exit() {
             local status=$?
             if [[ "${status}" -ne 0 ]]; then
-              echo "::error::Remote deployment step failed (exit ${status}). Recent container status/logs:"
+              echo "::error::Remote deployment step failed (exit ${status}). Container status:"
               docker compose ps || true
-              docker compose logs --tail=50 || true
             fi
             docker logout ghcr.io >/dev/null 2>&1 || true
           }
@@ -317,7 +329,7 @@ jobs:
             echo "::error::External HTTPS healthcheck failed for https://${APP_DOMAIN}/api/health"
             SSH_OPTS=(-i "${HOME}/.ssh/id_deploy" -p "${VPS_PORT}" -o StrictHostKeyChecking=yes -o BatchMode=yes)
             ssh "${SSH_OPTS[@]}" "${VPS_USER}@${VPS_HOST}" \
-              "cd /opt/landing-page && docker compose ps && docker compose logs --tail=50 caddy api" || true
+              "cd /opt/landing-page && docker compose ps" || true
             exit 1
           fi
           echo "External HTTPS healthcheck passed."

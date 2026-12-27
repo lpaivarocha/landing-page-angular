@@ -84,7 +84,19 @@ export class ProjectSlugConflictError extends SlugConflictError {
 export class ProjectsRepository {
   constructor(private readonly db: DatabaseSync) {}
 
-  listPublished(): ProjectDto[] {
+  listPublished(pagination?: { limit?: number; offset?: number }): ProjectDto[] {
+    if (pagination?.limit !== undefined) {
+      const stmt = this.db.prepare(
+        `SELECT ${SELECT_COLUMNS}
+         FROM projects
+         WHERE status = 'published'
+         ORDER BY sort_order ASC, updated_at DESC, id DESC
+         LIMIT ? OFFSET ?`,
+      );
+      return (stmt.all(pagination.limit, pagination.offset ?? 0) as unknown as ProjectRow[]).map(
+        mapRow,
+      );
+    }
     const stmt = this.db.prepare(
       `SELECT ${SELECT_COLUMNS}
        FROM projects
@@ -92,6 +104,19 @@ export class ProjectsRepository {
        ORDER BY sort_order ASC, updated_at DESC, id DESC`,
     );
     return (stmt.all() as unknown as ProjectRow[]).map(mapRow);
+  }
+
+  listPublishedSitemapEntries(): Array<{ slug: string; updatedAt: string }> {
+    const stmt = this.db.prepare(
+      `SELECT slug, updated_at
+       FROM projects
+       WHERE status = 'published'
+       ORDER BY sort_order ASC, updated_at DESC, id DESC`,
+    );
+    return (stmt.all() as unknown as Array<{ slug: string; updated_at: string }>).map((row) => ({
+      slug: row.slug,
+      updatedAt: row.updated_at,
+    }));
   }
 
   getPublishedBySlug(slug: string): ProjectDto | null {

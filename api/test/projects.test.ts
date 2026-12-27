@@ -312,6 +312,17 @@ describe('API Projects CRUD & Public Visibility Tests (AC-02, AC-03)', () => {
     assert.equal(publicProjects[0].slug, 'first-project');
     assert.equal(publicProjects[1].slug, 'second-project');
 
+    const paginatedProjects = await app.inject({
+      method: 'GET',
+      url: '/api/projects?limit=1&offset=1',
+    });
+    assert.equal(paginatedProjects.statusCode, 200);
+    assert.equal(paginatedProjects.json().length, 1);
+    assert.equal(paginatedProjects.json()[0].slug, 'second-project');
+
+    const invalidPagination = await app.inject({ method: 'GET', url: '/api/projects?offset=-1' });
+    assert.equal(invalidPagination.statusCode, 400);
+
     // Public detail hides draft (404) and serves published (200)
     const hiddenDraft = await app.inject({ method: 'GET', url: '/api/projects/draft-project' });
     assert.equal(hiddenDraft.statusCode, 404);

@@ -10,6 +10,7 @@ export interface ApiConfig {
   adminTotpSecret?: string;
   umamiWebsiteId?: string;
   umamiScriptUrl?: string;
+  publicOrigin?: string;
   sessionSecret: string;
   sessionTtlSeconds: number;
   isProduction: boolean;
@@ -62,6 +63,35 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     }
   }
 
+  const publicSiteUrlRaw = (env.PUBLIC_SITE_URL ?? '').trim();
+  const appDomainRaw = (env.APP_DOMAIN ?? '').trim();
+  let publicOrigin: string | undefined;
+  if (publicSiteUrlRaw) {
+    let parsed: URL;
+    try {
+      parsed = new URL(publicSiteUrlRaw);
+    } catch {
+      throw new Error('PUBLIC_SITE_URL must be a valid http:// or https:// URL.');
+    }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      throw new Error('PUBLIC_SITE_URL must use http:// or https:// protocol.');
+    }
+    if (env.NODE_ENV === 'production' && parsed.protocol !== 'https:') {
+      throw new Error('PUBLIC_SITE_URL must use https:// in production.');
+    }
+    publicOrigin = parsed.origin;
+  } else if (appDomainRaw) {
+    if (
+      appDomainRaw.length > 253 ||
+      !/^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)*$/.test(
+        appDomainRaw,
+      )
+    ) {
+      throw new Error('APP_DOMAIN must be a valid bare hostname.');
+    }
+    publicOrigin = `https://${appDomainRaw.toLowerCase()}`;
+  }
+
   const ttlRaw = env.SESSION_TTL_SECONDS?.trim() || '86400';
   const sessionTtlSeconds = Number.parseInt(ttlRaw, 10);
   if (!Number.isInteger(sessionTtlSeconds) || sessionTtlSeconds < 60) {
@@ -85,6 +115,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     ...(adminTotpSecret ? { adminTotpSecret } : {}),
     ...(umamiWebsiteId ? { umamiWebsiteId } : {}),
     ...(umamiScriptUrl ? { umamiScriptUrl } : {}),
+    ...(publicOrigin ? { publicOrigin } : {}),
     sessionSecret,
     sessionTtlSeconds,
     isProduction: env.NODE_ENV === 'production',

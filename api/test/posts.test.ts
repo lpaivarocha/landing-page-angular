@@ -131,6 +131,14 @@ describe('API Posts CRUD & Public Visibility Tests', () => {
     assert.equal(publicPosts[0].slug, 'newer-post');
     assert.equal(publicPosts[1].slug, 'older-post');
 
+    const paginatedPosts = await app.inject({ method: 'GET', url: '/api/posts?limit=1&offset=1' });
+    assert.equal(paginatedPosts.statusCode, 200);
+    assert.equal(paginatedPosts.json().length, 1);
+    assert.equal(paginatedPosts.json()[0].slug, 'older-post');
+
+    const invalidPagination = await app.inject({ method: 'GET', url: '/api/posts?limit=0' });
+    assert.equal(invalidPagination.statusCode, 400);
+
     const hiddenDraft = await app.inject({ method: 'GET', url: '/api/posts/draft-ai-notes' });
     assert.equal(hiddenDraft.statusCode, 404);
 

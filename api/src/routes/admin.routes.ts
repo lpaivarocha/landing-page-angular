@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ApiConfig } from '../config.js';
 import { buildRequireAuth } from '../auth/session.js';
-import { requireSameOrigin } from '../auth/origin.js';
+import { createRequireSameOrigin } from '../auth/origin.js';
 import { PostsRepository, SlugConflictError } from '../db/posts.repository.js';
 import type { ProjectsRepository } from '../db/projects.repository.js';
 import type { ProfileRepository } from '../db/profile.repository.js';
@@ -31,6 +31,7 @@ export function registerAdminRoutes(
   },
 ): void {
   const requireAuth = buildRequireAuth(deps.config, deps.revokedSessionsRepo);
+  const requireSameOrigin = createRequireSameOrigin(deps.config);
 
   app.register(async function adminScope(scoped) {
     scoped.addHook('onSend', async (_request, reply, payload) => {

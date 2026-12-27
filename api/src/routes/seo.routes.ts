@@ -1,180 +1,32 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { PostsRepository, PostDto } from '../db/posts.repository.js';
-import type { ProjectsRepository, ProjectDto } from '../db/projects.repository.js';
+import type { FastifyInstance } from 'fastify';
+import type { ApiConfig } from '../config.js';
+import type { PostsRepository } from '../db/posts.repository.js';
+import type { ProjectsRepository } from '../db/projects.repository.js';
 import type { ProfileRepository } from '../db/profile.repository.js';
-import type { SupportedLocale } from '../schemas/cms.schemas.js';
-
-const VALID_HOSTNAME_REGEX =
-  /^[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)*$/;
-const LOOPBACK_HOST_REGEX = /^(?:localhost|127\.0\.0\.1)(?::\d{1,5})?$/i;
-const LOCALE_PRIORITY: readonly SupportedLocale[] = ['en', 'pt-BR', 'fr-CA'];
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function escapeXml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
-function isValidHostHeader(candidate: string): boolean {
-  const colonIdx = candidate.lastIndexOf(':');
-  let hostname = candidate;
-  if (colonIdx !== -1) {
-    hostname = candidate.slice(0, colonIdx);
-    const portStr = candidate.slice(colonIdx + 1);
-    if (!/^\d{1,5}$/.test(portStr)) {
-      return false;
-    }
-    const port = Number.parseInt(portStr, 10);
-    if (port < 1 || port > 65535) {
-      return false;
-    }
-  }
-  return hostname.length <= 253 && VALID_HOSTNAME_REGEX.test(hostname);
-}
-
-function resolveOrigin(request: FastifyRequest): string {
-  const rawHost = (request.host ?? '').trim();
-  const host = isValidHostHeader(rawHost) ? rawHost : 'localhost:3000';
-  const isLocal = LOOPBACK_HOST_REGEX.test(host);
-  return `${isLocal ? 'http' : 'https'}://${host}`;
-}
-
-function safeDecodeSegment(raw: string): string | null {
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return null;
-  }
-}
-
-function normalizePath(rawPath: string | undefined): string {
-  const trimmed = (rawPath ?? '/').trim();
-  const withoutQuery = trimmed.split(/[?#]/)[0] || '/';
-  const withLeadingSlash = withoutQuery.startsWith('/') ? withoutQuery : `/${withoutQuery}`;
-  return withLeadingSlash.replace(/\/+$/, '') || '/';
-}
-
-function pickLocalizedValue(
-  record: Partial<Record<SupportedLocale, string>> | undefined,
-): string {
-  if (!record) {
-    return '';
-  }
-  for (const loc of LOCALE_PRIORITY) {
-    const val = record[loc]?.trim();
-    if (val) {
-      return val;
-    }
-  }
-  return '';
-}
-
-function pickPostTranslation(post: PostDto): { title: string; summary: string } | null {
-  for (const loc of LOCALE_PRIORITY) {
-    const tr = post.translations[loc];
-    if (tr?.title?.trim()) {
-      return { title: tr.title.trim(), summary: (tr.summary ?? '').trim() };
-    }
-  }
-  return null;
-}
-
-function pickProjectTranslation(project: ProjectDto): { title: string; summary: string } | null {
-  for (const loc of LOCALE_PRIORITY) {
-    const tr = project.translations[loc];
-    if (tr?.title?.trim()) {
-      return { title: tr.title.trim(), summary: (tr.summary ?? '').trim() };
-    }
-  }
-  return null;
-}
-
-interface MetaPageData {
-  statusCode: number;
-  title: string;
-  description: string;
-  canonicalUrl?: string;
-  ogType: 'website' | 'article' | 'profile';
-  siteName: string;
-  imageUrl?: string;
-  twitterCard: 'summary' | 'summary_large_image';
-  noindex?: boolean;
-}
-
-function buildNotFoundMeta(siteName: string, description: string): MetaPageData {
-  return {
-    statusCode: 404,
-    title: `Not Found · ${siteName}`,
-    description,
-    ogType: 'website',
-    siteName,
-    twitterCard: 'summary',
-    noindex: true,
-  };
-}
-
-function renderMetaHtml(data: MetaPageData): string {
-  const title = escapeHtml(data.title);
-  const description = escapeHtml(data.description);
-  const siteName = escapeHtml(data.siteName);
-  const canonicalMeta =
-    !data.noindex && data.canonicalUrl
-      ? `\n  <link rel="canonical" href="${escapeHtml(data.canonicalUrl)}" />`
-      : '';
-  const ogUrlMeta =
-    !data.noindex && data.canonicalUrl
-      ? `\n  <meta property="og:url" content="${escapeHtml(data.canonicalUrl)}" />`
-      : '';
-  const imageMeta = data.imageUrl
-    ? `\n  <meta property="og:image" content="${escapeHtml(data.imageUrl)}" />\n  <meta name="twitter:image" content="${escapeHtml(data.imageUrl)}" />`
-    : '';
-  const robotsMeta = data.noindex ? '\n  <meta name="robots" content="noindex" />' : '';
-
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <title>${title}</title>
-  <meta name="description" content="${description}" />${robotsMeta}${canonicalMeta}
-  <meta property="og:site_name" content="${siteName}" />
-  <meta property="og:type" content="${data.ogType}" />
-  <meta property="og:title" content="${title}" />
-  <meta property="og:description" content="${description}" />${ogUrlMeta}${imageMeta}
-  <meta name="twitter:card" content="${data.twitterCard}" />
-  <meta name="twitter:title" content="${title}" />
-  <meta name="twitter:description" content="${description}" />
-</head>
-<body>
-  <main>
-    <h1>${title}</h1>
-    <p>${description}</p>
-  </main>
-</body>
-</html>`;
-}
+import { resolveOrigin } from '../seo/origin.util.js';
+import {
+  buildNotFoundMeta,
+  normalizePath,
+  pickLocalizedValue,
+  pickTranslation,
+  renderMetaHtml,
+  renderSitemapXml,
+  safeDecodeSegment,
+  sanitizeHttpsImageUrl,
+  type MetaPageData,
+} from '../seo/meta-builder.js';
 
 export function registerSeoRoutes(
   app: FastifyInstance,
   deps: {
+    config: ApiConfig;
     postsRepo: PostsRepository;
     projectsRepo: ProjectsRepository;
     profileRepo: ProfileRepository;
   },
 ): void {
   app.get('/api/seo/robots.txt', async (request, reply) => {
-    const origin = resolveOrigin(request);
+    const origin = resolveOrigin(request.host, deps.config.publicOrigin);
     reply
       .header('Content-Type', 'text/plain; charset=utf-8')
       .header('Cache-Control', 'public, max-age=3600');
@@ -182,9 +34,9 @@ export function registerSeoRoutes(
   });
 
   app.get('/api/seo/sitemap.xml', async (request, reply) => {
-    const origin = resolveOrigin(request);
-    const posts = deps.postsRepo.listPublished();
-    const projects = deps.projectsRepo.listPublished();
+    const origin = resolveOrigin(request.host, deps.config.publicOrigin);
+    const posts = deps.postsRepo.listPublishedSitemapEntries();
+    const projects = deps.projectsRepo.listPublishedSitemapEntries();
 
     const entries: Array<{ loc: string; lastmod?: string }> = [
       { loc: `${origin}/` },
@@ -200,17 +52,10 @@ export function registerSeoRoutes(
       })),
     ];
 
-    const urlNodes = entries
-      .map((entry) => {
-        const lastmod = entry.lastmod ? `<lastmod>${escapeXml(entry.lastmod)}</lastmod>` : '';
-        return `  <url><loc>${escapeXml(entry.loc)}</loc>${lastmod}</url>`;
-      })
-      .join('\n');
-
     reply
       .header('Content-Type', 'application/xml; charset=utf-8')
       .header('Cache-Control', 'public, max-age=300');
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlNodes}\n</urlset>\n`;
+    return renderSitemapXml(entries);
   });
 
   app.get<{ Querystring: { path?: unknown } }>('/api/seo/meta', async (request, reply) => {
@@ -219,7 +64,7 @@ export function registerSeoRoutes(
       return reply.code(400).send({ error: 'Invalid path parameter' });
     }
 
-    const origin = resolveOrigin(request);
+    const origin = resolveOrigin(request.host, deps.config.publicOrigin);
     const path = normalizePath(rawPath);
     const profile = deps.profileRepo.get();
     const displayName = profile.displayName.trim();
@@ -228,7 +73,7 @@ export function registerSeoRoutes(
     const defaultDescription =
       pickLocalizedValue(profile.role) ||
       'Minimal developer landing page sharing software engineering notes and technical projects.';
-    const defaultImage = profile.avatarUrl;
+    const defaultImage = sanitizeHttpsImageUrl(profile.avatarUrl);
 
     let pageData: MetaPageData;
 
@@ -269,7 +114,7 @@ export function registerSeoRoutes(
     } else if (path.startsWith('/posts/')) {
       const slug = safeDecodeSegment(path.slice('/posts/'.length));
       const post = slug ? deps.postsRepo.getPublishedBySlug(slug) : null;
-      const tr = post ? pickPostTranslation(post) : null;
+      const tr = post ? pickTranslation(post.translations) : null;
       pageData =
         post && tr
           ? {
@@ -286,7 +131,8 @@ export function registerSeoRoutes(
     } else if (path.startsWith('/projects/')) {
       const slug = safeDecodeSegment(path.slice('/projects/'.length));
       const project = slug ? deps.projectsRepo.getPublishedBySlug(slug) : null;
-      const tr = project ? pickProjectTranslation(project) : null;
+      const tr = project ? pickTranslation(project.translations) : null;
+      const projectCover = sanitizeHttpsImageUrl(project?.coverImageUrl);
       pageData =
         project && tr
           ? {
@@ -296,8 +142,8 @@ export function registerSeoRoutes(
               canonicalUrl: `${origin}/projects/${encodeURIComponent(project.slug)}`,
               ogType: 'article',
               siteName,
-              imageUrl: project.coverImageUrl || defaultImage,
-              twitterCard: project.coverImageUrl ? 'summary_large_image' : 'summary',
+              imageUrl: projectCover || defaultImage,
+              twitterCard: projectCover ? 'summary_large_image' : 'summary',
             }
           : buildNotFoundMeta(siteName, defaultDescription);
     } else {
@@ -307,7 +153,7 @@ export function registerSeoRoutes(
     reply
       .code(pageData.statusCode)
       .header('Content-Type', 'text/html; charset=utf-8')
-      .header('Cache-Control', 'public, max-age=300');
+      .header('Cache-Control', pageData.statusCode === 404 ? 'no-cache' : 'public, max-age=300');
     return renderMetaHtml(pageData);
   });
 }

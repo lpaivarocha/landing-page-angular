@@ -240,7 +240,51 @@ describe('AC-02 / AC-08: Production Docker Compose & Caddy reverse proxy stack',
     );
 
     assert.match(nginxConf, /listen\s+8080;/);
+    assert.match(nginxConf, /server_tokens\s+off;/);
+    assert.match(nginxConf, /location = \/index\.html[\s\S]*?Cache-Control\s+"no-cache"/);
+    assert.match(nginxConf, /main\|chunk\|polyfills\|styles[\s\S]*?immutable/);
     assert.doesNotMatch(nginxConf, /\/config\.json/, 'nginx.conf must not keep legacy /config.json route');
+
+    const apiDockerfile = readProjectFile('api/Dockerfile');
+    assert.match(apiDockerfile, /chown -R node:node \/data\b/);
+    assert.doesNotMatch(apiDockerfile, /chown -R node:node \/data \/app/, 'api/Dockerfile must keep /app owned by root');
+
+    const compose = readProjectFile('deploy/docker-compose.yml');
+    const appBlock = compose.split(/\n  api:/)[0];
+    const apiBlock = compose.split(/\n  api:/)[1]?.split(/\n  caddy:/)[0] ?? '';
+    const caddyBlock = compose.split(/\n  caddy:/)[1] ?? '';
+
+    for (const [name, block] of [
+      ['app', appBlock],
+      ['api', apiBlock],
+      ['caddy', caddyBlock],
+    ]) {
+      assert.match(block, /no-new-privileges:true/, `${name} must set no-new-privileges:true`);
+      assert.match(block, /cap_drop:/, `${name} must drop capabilities`);
+      assert.match(block, /mem_limit:/, `${name} must set mem_limit`);
+      assert.match(block, /pids_limit:/, `${name} must set pids_limit`);
+    }
+    for (const [name, block] of [
+      ['app', appBlock],
+      ['api', apiBlock],
+    ]) {
+      assert.match(block, /read_only:\s*true/, `${name} must set read_only: true`);
+      assert.match(block, /tmpfs:/, `${name} must configure tmpfs`);
+    }
+    assert.match(apiBlock, /APP_DOMAIN:\s*\$\{APP_DOMAIN:\?APP_DOMAIN is required\}/);
+    assert.match(caddyBlock, /APP_DOMAIN:\s*\$\{APP_DOMAIN:\?APP_DOMAIN is required\}/);
+
+    const workflow = readProjectFile('.github/workflows/deploy.yml');
+    assert.equal(
+      (workflow.match(/^\s+timeout-minutes:\s*\d+\s*$/gm) ?? []).length >= 3,
+      true,
+      'deploy.yml must set timeout-minutes on verify, build-and-push, and deploy jobs',
+    );
+    assert.doesNotMatch(workflow, /docker compose logs --tail=50/, 'deploy.yml must not dump raw production container logs into CI output');
+    assert.match(workflow, /deploy\/backup-sqlite\.sh/);
+    assert.match(workflow, /chmod 750 \/opt\/landing-page\/backup-sqlite\.sh/);
+    assert.match(workflow, /UMAMI_SCRIPT_URL.*=~ \^https:\/\//);
+    assert.match(workflow, /GHCR_ACTOR.*=~ \^\[A-Za-z0-9-\]\+\$/);
   });
 
   it('AC-04: removes legacy v1 static config/content artifacts and orphan scripts', () => {
@@ -285,10 +329,30 @@ describe('AC-03: Idempotent Ubuntu VPS bootstrap script', () => {
     assert.match(script, /usermod -aG docker "\$\{DEPLOY_USER\}"/);
     assert.match(script, /\/opt\/landing-page/);
     assert.match(script, /authorized_keys/);
+    assert.match(script, /\/etc\/cron\.d\/landing-page-backup/);
+    assert.match(script, /backups/);
 
     const sshRuleIndex = script.indexOf('ufw allow "${SSH_PORT}/tcp"');
     const ufwEnableIndex = script.indexOf('ufw --force enable');
     assert.ok(sshRuleIndex > -1 && ufwEnableIndex > sshRuleIndex, 'SSH UFW rule must precede ufw enable');
+  });
+
+  it('provides an idempotent WAL-safe SQLite backup script with retention cleanup', () => {
+    const backupScript = readProjectFile('deploy/backup-sqlite.sh');
+    assert.equal(backupScript.includes('\r'), false, 'deploy/backup-sqlite.sh must use LF line endings');
+    assert.match(backupScript, /^#!\/usr\/bin\/env bash\n/);
+    assert.match(backupScript, /set -euo pipefail/);
+    assert.match(backupScript, /umask 077/);
+    assert.match(backupScript, /PRAGMA busy_timeout = 5000/);
+    assert.match(backupScript, /VACUUM INTO \?/);
+    assert.match(backupScript, /createReadStream/);
+    assert.match(backupScript, /gzip -t/);
+    assert.match(backupScript, /chmod 600/);
+    assert.match(backupScript, /RETENTION_DAYS/);
+    assert.match(backupScript, /find\s+"?\$\{BACKUP_DIR\}"?.*-mtime\s+\+"?\$\{RETENTION_DAYS\}"?.*-delete/);
+    const mvIdx = backupScript.indexOf('mv "${TMP_OUT}" "${FINAL_OUT}"');
+    const pruneIdx = backupScript.indexOf('find "${BACKUP_DIR}"');
+    assert.ok(mvIdx > -1 && pruneIdx > mvIdx, 'Old backup pruning must run only after mv succeeds');
   });
 });
 
@@ -299,6 +363,7 @@ describe('AC-04 / AC-08: Privacy & placeholder hygiene across deploy files and d
     'deploy/Caddyfile',
     'deploy/.env.example',
     'deploy/vps-bootstrap.sh',
+    'deploy/backup-sqlite.sh',
     'api/Dockerfile',
     'docs/deploy-vps.md',
     'docs/adr/0003-vps-deploy-with-ghcr-and-caddy.md',
